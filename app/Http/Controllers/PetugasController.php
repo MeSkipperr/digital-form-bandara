@@ -16,6 +16,7 @@ class PetugasController extends Controller
         return view('petugas.scan');
     }
 
+    // Cek Hasil Scan QR
     public function cekAlat($kode_alat)
     {
         $kode = trim($kode_alat);
@@ -35,29 +36,36 @@ class PetugasController extends Controller
                 ->with('error', "Alat '$kode' belum memiliki template form pengecekan.");
         }
 
-        // Jika alat punya > 1 form (misal X-RAY), tampilkan pilihan bagiannya dulu
-        if ($daftarForm->count() > 1) {
+        // Cek apakah alat ini termasuk kategori X-RAY
+        $namaKategori = strtoupper($alat->kategoriAlat->nama ?? '');
+        $isXray = str_contains($namaKategori, 'X-RAY') || str_contains($namaKategori, 'XRAY') || str_starts_with(strtoupper($alat->id), 'XRAY');
+
+        // Khusus X-RAY: wajib diarahkan ke halaman Pilih Bagian dulu
+        if ($isXray) {
             return view('petugas.pilih-bagian', compact('alat', 'daftarForm'));
         }
 
-        // Jika cuma 1 form (ETD, WTMD, HHMD), langsung masuk ke 1 file form
+        // Selain X-RAY (ETD, WTMD, HHMD): langsung masuk ke 1 file form
         return redirect()->route('petugas.form', $daftarForm->first()->id);
     }
 
+    // Tampilkan 1 File Form Dinamis
     public function tampilForm(FormAlat $formAlat)
     {
         abort_unless($formAlat->masihTerpasang(), 404);
 
         $formAlat->load(['alat.kategoriAlat', 'templateForm.tugas']);
 
-        $jumlahBagian = $formAlat->alat->formAlat()->count();
+        $alat = $formAlat->alat;
+        $namaKategori = strtoupper($alat->kategoriAlat->nama ?? '');
+        $isXray = str_contains($namaKategori, 'X-RAY') || str_contains($namaKategori, 'XRAY') || str_starts_with(strtoupper($alat->id), 'XRAY');
 
         return view('petugas.form-pengecekan', [
-            'formAlat' => $formAlat,
-            'alat' => $formAlat->alat,
-            'template' => $formAlat->templateForm,
+            'formAlat'    => $formAlat,
+            'alat'        => $alat,
+            'template'    => $formAlat->templateForm,
             'daftarTugas' => $formAlat->templateForm->tugas,
-            'jumlahBagian' => $jumlahBagian,
+            'isXray'      => $isXray,
         ]);
     }
 
@@ -65,7 +73,7 @@ class PetugasController extends Controller
     {
         abort_unless($formAlat->masihTerpasang(), 404);
 
-        $formAlat->load(['alat', 'templateForm.tugas']);
+        $formAlat->load(['alat.kategoriAlat', 'templateForm.tugas']);
         $daftarTugas = $formAlat->templateForm->tugas;
 
         $rules = [
@@ -124,8 +132,10 @@ class PetugasController extends Controller
             ]);
         });
 
-        $jumlahBagian = $formAlat->alat->formAlat()->count();
-        if ($jumlahBagian > 1) {
+        $namaKategori = strtoupper($formAlat->alat->kategoriAlat->nama ?? '');
+        $isXray = str_contains($namaKategori, 'X-RAY') || str_contains($namaKategori, 'XRAY') || str_starts_with(strtoupper($formAlat->id_alat), 'XRAY');
+
+        if ($isXray) {
             return redirect()->route('petugas.cek', $formAlat->id_alat)
                 ->with('success', 'Checklist '.$formAlat->templateForm->nama.' berhasil disimpan!');
         }

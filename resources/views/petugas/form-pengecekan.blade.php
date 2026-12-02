@@ -159,8 +159,8 @@
 
         <!-- tombol simpan & kembali -->
         <div class="grid grid-cols-2 gap-3.5 pt-8 mt-auto">
-            <a href="{{ $jumlahBagian > 1 ? route('petugas.cek', $alat->id) : route('petugas.scan') }}" 
-               class="py-3.5 rounded-full bg-gradient-to-r from-[#19A7A0] to-[#1D4E89] hover:opacity-95 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-md transition">
+            <a href="{{ $isXray ? route('petugas.cek', $alat->id) : route('petugas.scan') }}" 
+            class="py-3.5 rounded-full bg-gradient-to-r from-[#19A7A0] to-[#1D4E89] hover:opacity-95 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-md transition">
                 <i class="fa-solid fa-chevron-left text-[11px]"></i>
                 <span>Kembali</span>
             </a>
