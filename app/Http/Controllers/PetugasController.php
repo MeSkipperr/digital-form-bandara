@@ -89,23 +89,7 @@ class PetugasController extends Controller
 
         $adaYangKurang = in_array('kurang_bagus', $validated['jawaban'] ?? [], true);
         $statusHasil = $adaYangKurang ? 'kurang_bagus' : 'bagus';
-
-        // Catat poin yang kurang bagus agar terbaca jelas di halaman riwayat Admin
-        $catatanUser = trim((string) ($validated['catatan'] ?? ''));
-        $poinBermasalah = [];
-        foreach ($daftarTugas as $tugas) {
-            if (($validated['jawaban'][$tugas->id] ?? '') === 'kurang_bagus') {
-                $poinBermasalah[] = '- '.$tugas->nama.' (Kurang Bagus)';
-            }
-        }
-
-        $catatanFinal = $catatanUser;
-        if (! empty($poinBermasalah)) {
-            $ringkasan = "Temuan:\n".implode("\n", $poinBermasalah);
-            $catatanFinal = $catatanUser !== ''
-                ? $catatanUser."\n\n".$ringkasan
-                : $ringkasan;
-        }
+        $catatanFinal = trim((string) ($validated['catatan'] ?? ''));
 
         DB::transaction(function () use ($formAlat, $statusHasil, $catatanFinal, $adaYangKurang) {
             $riwayat = RiwayatPengecekan::where('id_form_alat', $formAlat->id)
