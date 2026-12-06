@@ -19,6 +19,7 @@ Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
 
 // Rute Petugas
 Route::middleware(['auth'])->prefix('petugas')->name('petugas.')->group(function () {
+    Route::get('/beranda', [PetugasController::class, 'beranda'])->name('beranda');
     Route::get('/scan', [PetugasController::class, 'scan'])->name('scan');
     Route::get('/cek/{kode_alat}', [PetugasController::class, 'cekAlat'])->name('cek');
     Route::get('/form/{formAlat}', [PetugasController::class, 'tampilForm'])->name('form');

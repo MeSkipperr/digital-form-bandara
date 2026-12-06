@@ -38,7 +38,7 @@ class LoginController extends Controller
                 return redirect()->route('admin.dasbor');
             }
 
-            return redirect()->route('petugas.scan');
+            return redirect()->route('petugas.beranda');
         }
 
         return back()->withErrors([

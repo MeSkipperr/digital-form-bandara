@@ -15,6 +15,26 @@ use Illuminate\Support\Facades\Storage;
 
 class PetugasController extends Controller
 {
+    public function beranda(Request $request)
+    {
+        $filter = $request->query('filter', 'hari_ini');
+
+        $query = RiwayatPengecekan::with(['formAlat.alat', 'formAlat.templateForm', 'pengguna'])
+            ->where('id_pengguna', Auth::id())
+            ->where('status', '!=', 'tertunda');
+
+        if ($filter !== 'semua') {
+            $query->whereDate('dicek_pada', today());
+        }
+
+        $riwayatPengecekan = $query
+            ->latest('dicek_pada')
+            ->latest('id')
+            ->get();
+
+        return view('petugas.beranda', compact('riwayatPengecekan', 'filter'));
+    }
+
     public function scan()
     {
         return view('petugas.scan');
@@ -167,7 +187,7 @@ class PetugasController extends Controller
                 ->with('success', 'Checklist ' . $formAlat->templateForm->nama . ' tersimpan & PDF terunggah ke Drive!');
         }
 
-        return redirect()->route('petugas.scan')
+        return redirect()->route('petugas.beranda')
             ->with('success', 'Checklist ' . $formAlat->id_alat . ' tersimpan & PDF terunggah ke Drive!');
     }
 }

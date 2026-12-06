@@ -68,6 +68,12 @@
         @endif
     </div>
 
+    <a href="{{ route('petugas.beranda') }}"
+   class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/90 text-[#12345A] text-xs font-bold shadow-sm mb-3">
+    <i class="fa-solid fa-chevron-left text-[10px]"></i>
+    <span>Kembali ke Riwayat</span>
+</a>
+
     <!-- kamera -->
     <div class="flex-1 bg-[#1D4E89] rounded-t-[32px] px-6 pt-10 pb-8 flex flex-col items-center justify-center shadow-inner">
         
