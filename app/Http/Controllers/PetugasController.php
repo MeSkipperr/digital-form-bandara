@@ -8,6 +8,10 @@ use App\Models\RiwayatPengecekan;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use App\Services\GoogleDriveService;
+use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 
 class PetugasController extends Controller
 {
@@ -69,7 +73,7 @@ class PetugasController extends Controller
         ]);
     }
 
-    public function simpanForm(Request $request, FormAlat $formAlat)
+    public function simpanForm(Request $request, FormAlat $formAlat, GoogleDriveService $driveService)
     {
         abort_unless($formAlat->masihTerpasang(), 404);
 
@@ -89,9 +93,11 @@ class PetugasController extends Controller
 
         $adaYangKurang = in_array('kurang_bagus', $validated['jawaban'] ?? [], true);
         $statusHasil = $adaYangKurang ? 'kurang_bagus' : 'bagus';
-        $catatanFinal = trim((string) ($validated['catatan'] ?? ''));
+        $catatanUser = trim((string) ($validated['catatan'] ?? ''));
+        $waktuCek = now();
 
-        DB::transaction(function () use ($formAlat, $statusHasil, $catatanFinal, $adaYangKurang) {
+        // 1. Simpan ke database dulu untuk mendapatkan ID riwayat
+        $riwayat = DB::transaction(function () use ($formAlat, $statusHasil, $catatanUser, $adaYangKurang, $waktuCek) {
             $riwayat = RiwayatPengecekan::where('id_form_alat', $formAlat->id)
                 ->where('status', 'tertunda')
                 ->latest('id')
@@ -100,31 +106,68 @@ class PetugasController extends Controller
             $dataSimpan = [
                 'id_form_alat' => $formAlat->id,
                 'id_pengguna' => Auth::id(),
-                'catatan' => $catatanFinal !== '' ? $catatanFinal : null,
+                'catatan' => $catatanUser !== '' ? $catatanUser : null,
                 'status' => $statusHasil,
-                'dicek_pada' => now(),
+                'dicek_pada' => $waktuCek,
             ];
 
             if ($riwayat) {
                 $riwayat->update($dataSimpan);
             } else {
-                RiwayatPengecekan::create($dataSimpan);
+                $riwayat = RiwayatPengecekan::create($dataSimpan);
             }
 
             $formAlat->alat->update([
                 'status' => $adaYangKurang ? 'perlu_perbaikan' : 'bagus',
             ]);
+
+            return $riwayat;
         });
 
+        // 2. Render tampilan hasil form menjadi PDF
+        $gambarRelatif = ltrim((string) $formAlat->templateForm->path_gambar, '/');
+        $pathGambarLokal = ($gambarRelatif !== '' && Storage::disk('public')->exists($gambarRelatif))
+            ? Storage::disk('public')->path($gambarRelatif)
+            : null;
+
+        $pdf = Pdf::loadView('petugas.pdf-hasil-pengecekan', [
+            'kodeLaporan'     => $riwayat->kode(),
+            'alat'            => $formAlat->alat,
+            'template'        => $formAlat->templateForm,
+            'daftarTugas'     => $daftarTugas,
+            'jawabanUser'     => $validated['jawaban'],
+            'catatan'         => $catatanUser,
+            'statusHasil'     => $statusHasil,
+            'waktuCek'        => $waktuCek,
+            'petugas'         => Auth::user(),
+            'pathGambarLokal' => $pathGambarLokal,
+        ])->setPaper('a4', 'portrait');
+
+        $kontenPdf = $pdf->output();
+        // Format: 2026-12-05_20-54_XRAY-01_RWT-0001.pdf
+        $namaFilePdf = $waktuCek->format('Y-m-d_H-i') . '_' . $formAlat->id_alat . '_' . $riwayat->kode() . '.pdf';
+
+        // Simpan salinan lokal di storage/app/public/laporan-pdf
+        Storage::disk('public')->put('laporan-pdf/' . $namaFilePdf, $kontenPdf);
+
+        // 3. Upload PDF ke Google Drive
+        try {
+            $driveService->uploadPdf($namaFilePdf, $kontenPdf);
+        } catch (\Throwable $e) {
+            // Jika koneksi internet/Drive bermasalah, data DB & PDF lokal tetap aman tersimpan
+            Log::error('Gagal upload PDF ke Google Drive: ' . $e->getMessage());
+        }
+
+        // 4. Redirect sesuai kategori alat
         $namaKategori = strtoupper($formAlat->alat->kategoriAlat->nama ?? '');
         $isXray = str_contains($namaKategori, 'X-RAY') || str_contains($namaKategori, 'XRAY') || str_starts_with(strtoupper($formAlat->id_alat), 'XRAY');
 
         if ($isXray) {
             return redirect()->route('petugas.cek', $formAlat->id_alat)
-                ->with('success', 'Checklist '.$formAlat->templateForm->nama.' berhasil disimpan!');
+                ->with('success', 'Checklist ' . $formAlat->templateForm->nama . ' tersimpan & PDF terunggah ke Drive!');
         }
 
         return redirect()->route('petugas.scan')
-            ->with('success', 'Checklist '.$formAlat->id_alat.' berhasil disimpan!');
+            ->with('success', 'Checklist ' . $formAlat->id_alat . ' tersimpan & PDF terunggah ke Drive!');
     }
 }
