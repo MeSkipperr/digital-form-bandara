@@ -116,8 +116,15 @@ class PetugasController extends Controller
         $catatanUser = trim((string) ($validated['catatan'] ?? ''));
         $waktuCek = now();
 
+        // Cek apakah alat ini termasuk kategori X-RAY (punya 2 form: Atas/Bawah & Samping)
+        $namaKategori = strtoupper($formAlat->alat->kategoriAlat->nama ?? '');
+        $isXray = str_contains($namaKategori, 'X-RAY')
+            || str_contains($namaKategori, 'XRAY')
+            || str_starts_with(strtoupper($formAlat->id_alat), 'XRAY')
+            || str_starts_with(strtoupper($formAlat->id_alat), 'X-RAY');
+
         // 1. Simpan ke database dulu untuk mendapatkan ID riwayat
-        $riwayat = DB::transaction(function () use ($formAlat, $statusHasil, $catatanUser, $adaYangKurang, $waktuCek) {
+        $riwayat = DB::transaction(function () use ($formAlat, $statusHasil, $catatanUser, $adaYangKurang, $waktuCek, $isXray) {
             $riwayat = RiwayatPengecekan::where('id_form_alat', $formAlat->id)
                 ->where('status', 'tertunda')
                 ->latest('id')
@@ -137,9 +144,15 @@ class PetugasController extends Controller
                 $riwayat = RiwayatPengecekan::create($dataSimpan);
             }
 
-            $formAlat->alat->update([
-                'status' => $adaYangKurang ? 'perlu_perbaikan' : 'bagus',
-            ]);
+            if ($isXray) {
+                // Khusus X-RAY: gabungkan evaluasi dari kedua form (Atas/Bawah & Samping)
+                $this->sinkronkanStatusXray($formAlat->id_alat);
+            } else {
+                // Alat lain (1 form): langsung update status alat sesuai hasil form ini
+                $formAlat->alat->update([
+                    'status' => $adaYangKurang ? 'perlu_perbaikan' : 'bagus',
+                ]);
+            }
 
             return $riwayat;
         });
@@ -164,7 +177,6 @@ class PetugasController extends Controller
         ])->setPaper('a4', 'portrait');
 
         $kontenPdf = $pdf->output();
-        // Format: 2026-12-05_20-54_XRAY-01_RWT-0001.pdf
         $namaFilePdf = $waktuCek->format('Y-m-d_H-i') . '_' . $formAlat->id_alat . '_' . $riwayat->kode() . '.pdf';
 
         // Simpan salinan lokal di storage/app/public/laporan-pdf
@@ -174,14 +186,10 @@ class PetugasController extends Controller
         try {
             $driveService->uploadPdf($namaFilePdf, $kontenPdf);
         } catch (\Throwable $e) {
-            // Jika koneksi internet/Drive bermasalah, data DB & PDF lokal tetap aman tersimpan
             Log::error('Gagal upload PDF ke Google Drive: ' . $e->getMessage());
         }
 
         // 4. Redirect sesuai kategori alat
-        $namaKategori = strtoupper($formAlat->alat->kategoriAlat->nama ?? '');
-        $isXray = str_contains($namaKategori, 'X-RAY') || str_contains($namaKategori, 'XRAY') || str_starts_with(strtoupper($formAlat->id_alat), 'XRAY');
-
         if ($isXray) {
             return redirect()->route('petugas.cek', $formAlat->id_alat)
                 ->with('success', 'Checklist ' . $formAlat->templateForm->nama . ' tersimpan & PDF terunggah ke Drive!');
@@ -189,5 +197,49 @@ class PetugasController extends Controller
 
         return redirect()->route('petugas.beranda')
             ->with('success', 'Checklist ' . $formAlat->id_alat . ' tersimpan & PDF terunggah ke Drive!');
+    }
+
+    private function sinkronkanStatusXray(string $idAlat): void
+    {
+        $alat = Alat::with(['formAlat.riwayatPengecekan' => function ($query) {
+            $query->where('status', '!=', 'tertunda')
+                  ->latest('dicek_pada')
+                  ->latest('id');
+        }])->find($idAlat);
+
+        if (! $alat) {
+            return;
+        }
+
+        $formAktif = $alat->formAlat->filter(fn ($form) => $form->masihTerpasang());
+
+        if ($formAktif->isEmpty()) {
+            return;
+        }
+
+        $adaYangRusak = false;
+        $semuaFormTerpenuhi = true;
+
+        foreach ($formAktif as $form) {
+            $riwayatTerakhir = $form->riwayatPengecekan->first();
+
+            if (! $riwayatTerakhir) {
+                $semuaFormTerpenuhi = false;
+                continue;
+            }
+
+            if ($riwayatTerakhir->status === 'kurang_bagus') {
+                $adaYangRusak = true;
+                $semuaFormTerpenuhi = false;
+            } elseif ($riwayatTerakhir->status !== 'bagus') {
+                $semuaFormTerpenuhi = false;
+            }
+        }
+
+        if ($adaYangRusak) {
+            $alat->update(['status' => 'perlu_perbaikan']);
+        } elseif ($semuaFormTerpenuhi) {
+            $alat->update(['status' => 'bagus']);
+        }
     }
 }
