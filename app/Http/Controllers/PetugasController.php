@@ -12,6 +12,9 @@ use App\Services\GoogleDriveService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Contracts\Encryption\DecryptException;
+
 
 class PetugasController extends Controller
 {
@@ -41,12 +44,18 @@ class PetugasController extends Controller
     }
 
     // Cek Hasil Scan QR
-    public function cekAlat($kode_alat)
+    public function cekAlat(string $token)
     {
-        $kode = trim($kode_alat);
+        try {
+            $kode = trim(Crypt::decryptString($token));
+        } catch (DecryptException $e) {
+            return redirect()->route('petugas.scan')
+                ->with('error', 'Tautan alat tidak valid atau telah dimodifikasi.');
+        }
 
         $alat = Alat::with(['kategoriAlat', 'formAlat.templateForm'])
-            ->find($kode);
+            ->where('id', $kode)
+            ->first();
 
         if (! $alat) {
             return redirect()->route('petugas.scan')
@@ -70,13 +79,25 @@ class PetugasController extends Controller
         }
 
         // Selain X-RAY (ETD, WTMD, HHMD): langsung masuk ke 1 file form
-        return redirect()->route('petugas.form', $daftarForm->first()->id);
+        return redirect()->route('petugas.form', $daftarForm->first()->kodeTerenkripsi());
     }
 
     // Tampilkan 1 File Form Dinamis
-    public function tampilForm(FormAlat $formAlat)
+    public function tampilForm(string $token)
     {
-        abort_unless($formAlat->masihTerpasang(), 404);
+        try {
+            $idFormAlat = Crypt::decryptString($token);
+        } catch (DecryptException $e) {
+            return redirect()->route('petugas.scan')
+                ->with('error', 'Tautan form tidak valid atau telah dimodifikasi.');
+        }
+
+        $formAlat = FormAlat::find($idFormAlat);
+
+        if (! $formAlat || ! $formAlat->masihTerpasang()) {
+            return redirect()->route('petugas.scan')
+                ->with('error', 'Form pengecekan tidak ditemukan atau sudah tidak aktif.');
+        }
 
         $formAlat->load(['alat.kategoriAlat', 'templateForm.tugas']);
 
@@ -93,28 +114,69 @@ class PetugasController extends Controller
         ]);
     }
 
-    public function simpanForm(Request $request, FormAlat $formAlat, GoogleDriveService $driveService)
+    public function simpanForm(Request $request, string $token, GoogleDriveService $driveService)
     {
+        try {
+            $idFormAlat = Crypt::decryptString($token);
+        } catch (DecryptException $e) {
+            return redirect()->route('petugas.scan')
+                ->with('error', 'Tautan form tidak valid atau telah dimodifikasi.');
+        }
+
+        $formAlat = FormAlat::findOrFail($idFormAlat);
         abort_unless($formAlat->masihTerpasang(), 404);
 
         $formAlat->load(['alat.kategoriAlat', 'templateForm.tugas']);
         $daftarTugas = $formAlat->templateForm->tugas;
+        $validTugasIds = $daftarTugas->pluck('id')->all();
 
+        abort_if(empty($validTugasIds), 422, 'Template form belum memiliki poin pengecekan.');
+
+        // 1. Validasi jumlah & isi jawaban
         $rules = [
+            'jawaban' => ['required', 'array', 'size:' . count($validTugasIds)],
             'catatan' => ['nullable', 'string', 'max:1000'],
         ];
+
         foreach ($daftarTugas as $tugas) {
-            $rules['jawaban.'.$tugas->id] = ['required', 'in:bagus,kurang_bagus'];
+            $rules['jawaban.' . $tugas->id] = ['required', 'in:bagus,kurang_bagus'];
         }
 
         $validated = $request->validate($rules, [
+            'jawaban.required'   => 'Jawaban checklist wajib diisi.',
+            'jawaban.size'       => 'Semua poin pengecekan wajib diisi lengkap.',
             'jawaban.*.required' => 'Semua poin pengecekan wajib diisi.',
+            'jawaban.*.in'       => 'Pilihan status pengecekan tidak valid.',
+            'catatan.max'        => 'Catatan maksimal 1000 karakter.',
         ]);
 
-        $adaYangKurang = in_array('kurang_bagus', $validated['jawaban'] ?? [], true);
+        // 2. Pastikan tidak ada ID tugas asing yang disisipkan lewat Inspect Element
+        $keyTidakValid = array_diff(array_keys($validated['jawaban']), $validTugasIds);
+        abort_if(! empty($keyTidakValid), 422, 'Data poin pengecekan tidak sesuai dengan template.');
+
+        $adaYangKurang = in_array('kurang_bagus', $validated['jawaban'], true);
         $statusHasil = $adaYangKurang ? 'kurang_bagus' : 'bagus';
-        $catatanUser = trim((string) ($validated['catatan'] ?? ''));
+        $catatanUser = strip_tags(trim((string) ($validated['catatan'] ?? '')));
         $waktuCek = now();
+
+        // 3. Validasi sisi server: wajib isi catatan jika ada poin 'kurang_bagus'
+        if ($adaYangKurang && $catatanUser === '') {
+            return back()
+                ->withInput()
+                ->withErrors(['catatan' => 'Catatan wajib diisi karena terdapat item yang kurang bagus.']);
+        }
+
+        // 4. Anti double-submit: cegah penyimpanan ganda dalam 15 detik terakhir untuk form & petugas yang sama
+        $baruSajaSubmit = RiwayatPengecekan::where('id_form_alat', $formAlat->id)
+            ->where('id_pengguna', Auth::id())
+            ->where('status', '!=', 'tertunda')
+            ->where('dicek_pada', '>=', now()->subSeconds(15))
+            ->exists();
+
+        if ($baruSajaSubmit) {
+            return redirect()->route('petugas.beranda')
+                ->with('success', 'Laporan pengecekan sebelumnya sudah tersimpan.');
+        }
 
         // Cek apakah alat ini termasuk kategori X-RAY (punya 2 form: Atas/Bawah & Samping)
         $namaKategori = strtoupper($formAlat->alat->kategoriAlat->nama ?? '');
@@ -123,7 +185,7 @@ class PetugasController extends Controller
             || str_starts_with(strtoupper($formAlat->id_alat), 'XRAY')
             || str_starts_with(strtoupper($formAlat->id_alat), 'X-RAY');
 
-        // 1. Simpan ke database dulu untuk mendapatkan ID riwayat
+        // 5. Simpan ke database dulu untuk mendapatkan ID riwayat
         $riwayat = DB::transaction(function () use ($formAlat, $statusHasil, $catatanUser, $adaYangKurang, $waktuCek, $isXray) {
             $riwayat = RiwayatPengecekan::where('id_form_alat', $formAlat->id)
                 ->where('status', 'tertunda')
@@ -157,7 +219,7 @@ class PetugasController extends Controller
             return $riwayat;
         });
 
-        // 2. Render tampilan hasil form menjadi PDF
+        // 6. Render tampilan hasil form menjadi PDF
         $gambarRelatif = ltrim((string) $formAlat->templateForm->path_gambar, '/');
         $pathGambarLokal = ($gambarRelatif !== '' && Storage::disk('public')->exists($gambarRelatif))
             ? Storage::disk('public')->path($gambarRelatif)
@@ -182,16 +244,16 @@ class PetugasController extends Controller
         // Simpan salinan lokal di storage/app/public/laporan-pdf
         Storage::disk('public')->put('laporan-pdf/' . $namaFilePdf, $kontenPdf);
 
-        // 3. Upload PDF ke Google Drive
+        // 7. Upload PDF ke Google Drive
         try {
             $driveService->uploadPdf($namaFilePdf, $kontenPdf);
         } catch (\Throwable $e) {
             Log::error('Gagal upload PDF ke Google Drive: ' . $e->getMessage());
         }
 
-        // 4. Redirect sesuai kategori alat
+        // 8. Redirect sesuai kategori alat
         if ($isXray) {
-            return redirect()->route('petugas.cek', $formAlat->id_alat)
+            return redirect()->route('petugas.cek', $formAlat->alat->kodeTerenkripsi())
                 ->with('success', 'Checklist ' . $formAlat->templateForm->nama . ' tersimpan & PDF terunggah ke Drive!');
         }
 
@@ -242,4 +304,23 @@ class PetugasController extends Controller
             $alat->update(['status' => 'bagus']);
         }
     }
+
+    public function prosesScan(Request $request)
+{
+    $kodeBersih = strtoupper(trim((string) $request->input('kode_alat')));
+
+    if (! preg_match('/^[A-Z0-9\-_]{2,30}$/', $kodeBersih)) {
+        return redirect()->route('petugas.scan')
+            ->with('error', 'Format kode QR alat tidak valid.');
+    }
+
+    $alat = Alat::find($kodeBersih);
+    if (! $alat) {
+        return redirect()->route('petugas.scan')
+            ->with('error', 'Alat dengan kode "' . $kodeBersih . '" tidak terdaftar.');
+    }
+
+    // Redirect ke URL dengan kode alat yang sudah di-hash/enkripsi
+    return redirect()->route('petugas.cek', $alat->kodeTerenkripsi());
+}
 }

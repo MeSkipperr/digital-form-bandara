@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Crypt;
 
 #[Table(name: 'form_alat', timestamps: false)]
 #[Fillable(['id_alat', 'id_template_form'])]
@@ -98,4 +99,9 @@ class FormAlat extends Model
 
         $this->hapusBesertaRiwayatTertunda();
     }
+
+    public function kodeTerenkripsi(): string
+{
+    return Crypt::encryptString((string) $this->id);
+}
 }

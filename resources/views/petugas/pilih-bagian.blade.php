@@ -134,7 +134,7 @@
                             @endif
                         </p>
 
-                        <a href="{{ route('petugas.form', $itemForm->id) }}" 
+                        <a href="{{ route('petugas.form', $form->kodeTerenkripsi()) }}" 
                            class="mt-4 w-full py-2.5 px-4 rounded-full bg-gradient-to-r from-[#19A7A0] to-[#1D4E89] hover:opacity-95 active:scale-[0.98] text-white text-xs font-bold shadow-md transition flex items-center justify-center gap-2">
                             <span>Isi Checklist</span>
                             <i class="fa-solid fa-chevron-right text-[10px]"></i>

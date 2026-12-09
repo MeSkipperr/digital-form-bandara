@@ -23,9 +23,10 @@ Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
 Route::middleware(['auth', 'cek.aktif', 'peran:petugas'])->prefix('petugas')->name('petugas.')->group(function () {
     Route::get('/beranda', [PetugasController::class, 'beranda'])->name('beranda');
     Route::get('/scan', [PetugasController::class, 'scan'])->name('scan');
-    Route::get('/cek/{kode_alat}', [PetugasController::class, 'cekAlat'])->name('cek');
-    Route::get('/form/{formAlat}', [PetugasController::class, 'tampilForm'])->name('form');
-    Route::post('/form/{formAlat}', [PetugasController::class, 'simpanForm'])->name('simpan');
+    Route::post('/scan/proses', [PetugasController::class, 'prosesScan'])->name('scan.proses');
+    Route::get('/cek/{token}', [PetugasController::class, 'cekAlat'])->name('cek');
+    Route::get('/form/{token}', [PetugasController::class, 'tampilForm'])->name('form');
+    Route::post('/form/{token}', [PetugasController::class, 'simpanForm'])->name('simpan');
 });
 
 // Rute Admin

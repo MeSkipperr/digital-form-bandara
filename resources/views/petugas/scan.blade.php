@@ -80,6 +80,11 @@
                 </div>
             </div>
 
+            <form id="formRedirectScan" action="{{ route('petugas.scan.proses') }}" method="POST" class="hidden">
+                @csrf
+                <input type="hidden" name="kode_alat" id="hiddenKodeAlat">
+            </form>
+
             <form action="{{ route('logout') }}" method="POST">
                 @csrf
                 <button type="submit" title="Keluar"
@@ -175,18 +180,23 @@
             return teks;
         }
 
+        function kirimKodeKeServer(idAlat) {
+            document.getElementById('hiddenKodeAlat').value = idAlat;
+            document.getElementById('formRedirectScan').submit();
+        }
+
         function onScanSuccess(decodedText) {
             if (sedangMemproses) return;
             sedangMemproses = true;
 
             const idAlat = ekstrakIdAlat(decodedText);
             statusKamera.style.display = 'flex';
-            statusKamera.innerHTML = '<i class="fa-solid fa-spinner fa-spin mb-2 text-2xl text-[#5EEAD4]"></i><span class="font-semibold">Membuka ' + idAlat + '...</span>';
+            statusKamera.innerHTML = '<i class="fa-solid fa-spinner fa-spin mb-2 text-2xl text-[#5EEAD4]"></i><span class="font-semibold">Memverifikasi ' + idAlat + '...</span>';
 
             html5QrCode.stop().then(() => {
-                window.location.href = "/petugas/cek/" + encodeURIComponent(idAlat);
+                kirimKodeKeServer(idAlat);
             }).catch(() => {
-                window.location.href = "/petugas/cek/" + encodeURIComponent(idAlat);
+                kirimKodeKeServer(idAlat);
             });
         }
 
@@ -203,17 +213,9 @@
                 statusKamera.style.display = 'none';
             }).catch(() => {
                 if (garisLaser) garisLaser.style.display = 'none';
-                statusKamera.innerHTML = '<i class="fa-solid fa-video-slash mb-2 text-xl text-rose-300"></i><span>Kamera tidak aktif. Pastikan izin kamera aktif atau ketik ID alat di bawah.</span>';
+                statusKamera.innerHTML = '<i class="fa-solid fa-video-slash mb-2 text-xl text-rose-300"></i><span>Kamera tidak aktif. Pastikan izin kamera pada browser sudah diizinkan dan diakses via HTTPS.</span>';
             });
         });
-
-        function manualCek(e) {
-            e.preventDefault();
-            const kode = ekstrakIdAlat(document.getElementById('inputKodeManual').value);
-            if (kode) {
-                window.location.href = "/petugas/cek/" + encodeURIComponent(kode);
-            }
-        }
     </script>
 </body>
 </html>

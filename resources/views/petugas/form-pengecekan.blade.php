@@ -56,7 +56,7 @@
         </div>
 
         <!-- FORM UTAMA -->
-        <form id="formChecklist" action="{{ route('petugas.simpan', $formAlat->id) }}" method="POST" class="relative z-10 w-full max-w-md mx-auto px-5 pt-6 pb-8 flex-1 flex flex-col justify-between">
+        <form id="formChecklist" action="{{ route('petugas.simpan', $formAlat->kodeTerenkripsi()) }}" method="POST" class="relative z-10 w-full max-w-md mx-auto px-5 pt-6 pb-8 flex-1 flex flex-col justify-between">
             @csrf
             <input type="hidden" name="catatan" id="hiddenCatatan" value="{{ old('catatan') }}">
 
@@ -225,6 +225,17 @@
         const modalCatatan = document.getElementById('modalCatatan');
         const inputCatatanModal = document.getElementById('inputCatatanModal');
         const hiddenCatatan = document.getElementById('hiddenCatatan');
+
+        if (formChecklist) {
+            formChecklist.addEventListener('submit', function () {
+                const tombolSubmit = formChecklist.querySelector('button[type="submit"]');
+                if (tombolSubmit) {
+                    tombolSubmit.disabled = true;
+                    tombolSubmit.classList.add('opacity-70', 'cursor-not-allowed');
+                    tombolSubmit.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1.5"></i> Menyimpan...';
+                }
+            });
+        }
 
         function cekDanBukaPopUpCatatan() {
             // Pastikan semua radio wajib sudah dipilih dulu

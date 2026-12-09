@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
+use Illuminate\Support\Facades\Crypt;
 
 #[Table(name: 'alat', keyType: 'string', incrementing: false, timestamps: false)]
 #[Fillable(['id', 'id_kategori_alat', 'status', 'model', 'deskripsi', 'lokasi'])]
@@ -64,5 +65,10 @@ class Alat extends Model
     public function riwayatPengecekan(): HasManyThrough
     {
         return $this->hasManyThrough(RiwayatPengecekan::class, FormAlat::class, 'id_alat', 'id_form_alat');
+    }
+
+    public function kodeTerenkripsi(): string
+    {
+        return Crypt::encryptString($this->id);
     }
 }
