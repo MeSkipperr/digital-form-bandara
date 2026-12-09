@@ -7,7 +7,7 @@
     
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     
     <script src="https://cdn.tailwindcss.com"></script>
@@ -23,26 +23,58 @@
             width: 100% !important;
             height: 100% !important;
             object-fit: cover !important;
-            border-radius: 28px;
+            border-radius: 24px;
+        }
+        /* Animasi garis laser scanner */
+        @keyframes scanLine {
+            0%, 100% { top: 14%; opacity: 0.45; }
+            50% { top: 82%; opacity: 1; }
+        }
+        .animate-scan-line {
+            animation: scanLine 2.4s ease-in-out infinite;
         }
     </style>
 </head>
-<body class="bg-[#F3F6FA] min-h-screen flex flex-col font-['Inter'] text-[#1F2937]">
+<body class="bg-[#F3F6FA] min-h-screen flex flex-col justify-between font-['Inter'] text-[#1F2937] relative overflow-x-hidden">
 
-    <!-- profile -->
-    <div class="px-6 pt-7 pb-6">
-        <div class="bg-white rounded-2xl px-4 py-3.5 shadow-[0_4px_20px_rgba(0,0,0,0.06)] flex items-center justify-between max-w-md mx-auto">
+    <!-- ========================================================= -->
+    <!-- ORNAMEN GARIS SVG LENGKUNG (LATAR BELAKANG)               -->
+    <!-- ========================================================= -->
+    <div class="fixed top-0 right-0 pointer-events-none z-0">
+        <svg width="306" height="99" viewBox="0 0 306 99" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M0.480469 -40.2725C90.7369 80.5451 226.122 13.4242 338.942 -13.4241" stroke-width="1.2" stroke="#1D4E89" stroke-opacity="0.18"/>
+            <path d="M23.0444 -40.2725C107.66 93.9692 237.403 33.5605 338.942 13.4242" stroke-width="1.2" stroke="#1D4E89" stroke-opacity="0.18"/>
+            <path d="M45.6089 -40.2725C124.583 107.393 248.686 53.6967 338.942 40.2726" stroke-width="1.2" stroke="#19A7A0" stroke-opacity="0.22"/>
+            <path d="M68.1729 -40.2725C141.506 120.818 259.968 73.833 338.942 67.1209" stroke-width="1.2" stroke="#19A7A0" stroke-opacity="0.18"/>
+        </svg>
+    </div>
+
+    <div class="fixed left-0 top-1/3 pointer-events-none z-0">
+        <svg width="44" height="505" viewBox="0 0 44 505" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M-33.8462 0.460938C78.9743 94.4301 56.4102 309.217 -33.8462 403.186" stroke-width="1.2" stroke="#19A7A0" stroke-opacity="0.2"/>
+            <path d="M-33.8462 27.3093C67.6923 114.566 45.1282 329.353 -33.8462 423.322" stroke-width="1.2" stroke="#1D4E89" stroke-opacity="0.15"/>
+            <path d="M-33.8462 54.1576C56.4102 134.703 33.8461 349.489 -33.8462 443.459" stroke-width="1.2" stroke="#19A7A0" stroke-opacity="0.2"/>
+        </svg>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- HEADER PROFIL & TOMBOL KEMBALI                            -->
+    <!-- ========================================================= -->
+    <header class="relative z-10 w-full max-w-md md:max-w-2xl mx-auto px-5 pt-6 pb-4">
+        <!-- Kartu Profil -->
+        <div class="bg-white/95 backdrop-blur-xs rounded-[22px] px-4 py-3.5 shadow-[0_6px_24px_rgba(18,52,90,0.07)] border border-slate-100 flex items-center justify-between">
             <div class="flex items-center gap-3.5">
-                <div class="relative w-12 h-12 rounded-full p-[2.5px] bg-gradient-to-tr from-[#1D4E89] to-[#19A7A0] shrink-0">
-                    <div class="w-full h-full rounded-full bg-white flex items-center justify-center">
-                        <i class="fa-solid fa-user text-[#1D4E89] text-xl"></i>
+                <div class="relative w-12 h-12 rounded-full p-[2.5px] bg-gradient-to-b from-[#19A7A0] to-[#12345A] shrink-0">
+                    <div class="w-full h-full rounded-full bg-white flex flex-col items-center justify-end overflow-hidden pt-1">
+                        <div class="w-4 h-4 rounded-full bg-gradient-to-b from-[#19A7A0] to-[#1D4E89] mb-0.5"></div>
+                        <div class="w-8 h-3.5 rounded-t-full bg-gradient-to-b from-[#1D4E89] to-[#12345A]"></div>
                     </div>
-                    <span class="absolute bottom-0 right-0 w-3.5 h-3.5 rounded-full bg-[#22C55E] border-2 border-white"></span>
+                    <span class="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-[#22C55E] ring-2 ring-white"></span>
                 </div>
 
                 <div>
-                    <p class="text-xs font-bold text-slate-400 leading-tight">Selamat Datang</p>
-                    <h1 class="text-sm font-medium text-slate-500 mt-0.5">
+                    <p class="text-xs font-extrabold text-[#9CA3AF] leading-tight">Selamat Datang</p>
+                    <h1 class="text-sm md:text-base font-semibold text-[#6B7280] mt-0.5 leading-tight">
                         {{ auth()->user()->nama }}
                     </h1>
                 </div>
@@ -50,56 +82,88 @@
 
             <form action="{{ route('logout') }}" method="POST">
                 @csrf
-                <button type="submit" title="Keluar" class="p-2 text-slate-400 hover:text-rose-500 transition">
-                    <i class="fa-solid fa-right-from-bracket text-lg"></i>
+                <button type="submit" title="Keluar"
+                    class="w-9 h-9 rounded-full bg-slate-100 hover:bg-rose-50 text-slate-400 hover:text-rose-500 flex items-center justify-center transition">
+                    <i class="fa-solid fa-right-from-bracket text-xs"></i>
                 </button>
             </form>
         </div>
 
+        <!-- Bar Navigasi Kembali ke Riwayat -->
+        <div class="mt-3.5 flex items-center justify-between">
+            <a href="{{ route('petugas.beranda') }}"
+               class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white hover:bg-[#164278] text-[#164278] hover:text-white border border-slate-200/80 text-xs font-bold shadow-2xs transition">
+                <i class="fa-solid fa-chevron-left text-[10px]"></i>
+                <span>Kembali ke Riwayat</span>
+            </a>
+
+            <span class="text-[11px] font-semibold text-slate-400 hidden sm:inline-flex items-center gap-1.5">
+                <i class="fa-solid fa-qrcode text-[#19A7A0]"></i> Mode Pemindaian Alat
+            </span>
+        </div>
+
+        <!-- Alert Notifikasi -->
         @if(session('success'))
-            <div class="mt-3 max-w-md mx-auto p-3 rounded-xl bg-[#19A7A0]/15 border border-[#19A7A0] text-[#12345A] text-xs text-center font-medium">
-                {{ session('success') }}
+            <div class="mt-3 p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs text-center font-medium">
+                <i class="fa-solid fa-circle-check mr-1"></i> {{ session('success') }}
             </div>
         @endif
         @if(session('error'))
-            <div class="mt-3 max-w-md mx-auto p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-600 text-xs text-center font-medium">
-                {{ session('error') }}
+            <div class="mt-3 p-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-600 text-xs text-center font-medium">
+                <i class="fa-solid fa-circle-exclamation mr-1"></i> {{ session('error') }}
             </div>
         @endif
-    </div>
+    </header>
 
-    <a href="{{ route('petugas.beranda') }}"
-   class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/90 text-[#12345A] text-xs font-bold shadow-sm mb-3">
-    <i class="fa-solid fa-chevron-left text-[10px]"></i>
-    <span>Kembali ke Riwayat</span>
-</a>
-
-    <!-- kamera -->
-    <div class="flex-1 bg-[#1D4E89] rounded-t-[32px] px-6 pt-10 pb-8 flex flex-col items-center justify-center shadow-inner">
-        
-        <!-- Kotak Kamera  -->
-        <div class="relative w-64 h-64 bg-[#12345A] rounded-[32px] p-1.5 border-2 border-[#19A7A0] shadow-xl overflow-hidden flex items-center justify-center">
-            <div id="reader"></div>
-
-            <!-- Sudut Bidik -->
-            <div class="pointer-events-none absolute inset-5 border-2 border-white/40 rounded-2xl"></div>
+    <!-- ========================================================= -->
+    <!-- AREA UTAMA KAMERA SCANNER (RESPONSIF MOBILE & DESKTOP)    -->
+    <!-- ========================================================= -->
+    <main class="relative z-10 flex-1 flex flex-col w-full md:max-w-2xl md:mx-auto md:pb-8">
+        <div class="flex-1 bg-gradient-to-b from-[#1D4E89] to-[#12345A] rounded-t-[32px] md:rounded-[32px] px-6 pt-8 pb-9 flex flex-col items-center justify-center shadow-[0_-8px_30px_rgba(18,52,90,0.15)] md:shadow-xl">
             
-            <!-- Pesan fallback kamera -->
-            <p id="statusKamera" class="absolute text-xs text-blue-200 text-center px-4">
-                <i class="fa-solid fa-camera mb-1.5 text-lg block"></i>
-                Menyalakan kamera...
-            </p>
+            <!-- Judul Panduan -->
+            <div class="text-center mb-5">
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 text-[#5EEAD4] text-[11px] font-semibold tracking-wide mb-2">
+                    <span class="w-1.5 h-1.5 rounded-full bg-[#5EEAD4] animate-pulse"></span>
+                    Kamera Aktif
+                </span>
+                <h2 class="text-white text-base md:text-lg font-extrabold tracking-wide">
+                    Pindai Kode QR Fasilitas
+                </h2>
+                <p class="text-xs text-blue-200/85 mt-1 max-w-xs mx-auto">
+                    Posisikan kode QR yang tertempel pada alat tepat di dalam kotak bidik kamera
+                </p>
+            </div>
+
+            <!-- Kotak Kamera -->
+            <div class="relative w-64 h-64 sm:w-72 sm:h-72 bg-[#0D2542] rounded-[28px] p-1.5 border-2 border-[#19A7A0]/80 shadow-[0_12px_32px_rgba(0,0,0,0.3)] overflow-hidden flex items-center justify-center">
+                <div id="reader"></div>
+
+                <!-- 4 Siku Sudut Bidik (Corner Brackets) -->
+                <div class="pointer-events-none absolute inset-5">
+                    <span class="absolute top-0 left-0 w-7 h-7 border-t-[3.5px] border-l-[3.5px] border-[#5EEAD4] rounded-tl-xl"></span>
+                    <span class="absolute top-0 right-0 w-7 h-7 border-t-[3.5px] border-r-[3.5px] border-[#5EEAD4] rounded-tr-xl"></span>
+                    <span class="absolute bottom-0 left-0 w-7 h-7 border-b-[3.5px] border-l-[3.5px] border-[#5EEAD4] rounded-bl-xl"></span>
+                    <span class="absolute bottom-0 right-0 w-7 h-7 border-b-[3.5px] border-r-[3.5px] border-[#5EEAD4] rounded-br-xl"></span>
+                    
+                    <!-- Garis Laser Scan -->
+                    <div id="garisLaser" class="absolute left-2 right-2 h-0.5 bg-gradient-to-r from-transparent via-[#5EEAD4] to-transparent shadow-[0_0_8px_#5EEAD4] animate-scan-line"></div>
+                </div>
+                
+                <!-- Pesan Status Kamera -->
+                <p id="statusKamera" class="absolute inset-0 bg-[#0D2542]/85 flex flex-col items-center justify-center text-xs text-blue-100 text-center px-5">
+                    <i class="fa-solid fa-camera mb-2 text-xl text-[#5EEAD4]"></i>
+                    <span>Menyalakan kamera...</span>
+                </p>
+            </div>
+
         </div>
-
-        <p class="text-xs text-blue-200/80 mt-1 text-center">
-            Arahkan kamera ke kode QR pada alat
-        </p>
-
-    </div>
+    </main>
 
     <script>
         const html5QrCode = new Html5Qrcode("reader");
         const statusKamera = document.getElementById('statusKamera');
+        const garisLaser = document.getElementById('garisLaser');
         let sedangMemproses = false;
 
         // Ekstrak ID alat murni (aman jika QR berisi teks ID langsung maupun URL)
@@ -116,8 +180,8 @@
             sedangMemproses = true;
 
             const idAlat = ekstrakIdAlat(decodedText);
-            statusKamera.style.display = 'block';
-            statusKamera.innerHTML = '<i class="fa-solid fa-spinner fa-spin mb-1 text-lg block text-[#5eead4]"></i>Membuka ' + idAlat + '...';
+            statusKamera.style.display = 'flex';
+            statusKamera.innerHTML = '<i class="fa-solid fa-spinner fa-spin mb-2 text-2xl text-[#5EEAD4]"></i><span class="font-semibold">Membuka ' + idAlat + '...</span>';
 
             html5QrCode.stop().then(() => {
                 window.location.href = "/petugas/cek/" + encodeURIComponent(idAlat);
@@ -131,14 +195,15 @@
                 { facingMode: "environment" },
                 {
                     fps: 15,
-                    qrbox: { width: 190, height: 190 }
+                    qrbox: { width: 200, height: 200 }
                 },
                 onScanSuccess,
                 () => {}
             ).then(() => {
                 statusKamera.style.display = 'none';
             }).catch(() => {
-                statusKamera.innerHTML = '<i class="fa-solid fa-video-slash mb-1.5 text-lg block text-rose-300"></i>Kamera tidak aktif. Pastikan akses via HTTPS / localhost atau ketik ID manual di bawah.';
+                if (garisLaser) garisLaser.style.display = 'none';
+                statusKamera.innerHTML = '<i class="fa-solid fa-video-slash mb-2 text-xl text-rose-300"></i><span>Kamera tidak aktif. Pastikan izin kamera aktif atau ketik ID alat di bawah.</span>';
             });
         });
 

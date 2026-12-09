@@ -6,40 +6,65 @@ use App\Http\Controllers\Controller;
 use App\Models\Pengguna;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
 
 class LoginController extends Controller
 {
     public function showLogin()
     {
+        if (Auth::check()) {
+            return Auth::user()->peran === 'admin'
+                ? redirect()->route('admin.dasbor')
+                : redirect()->route('petugas.beranda');
+        }
+
         return view('auth.login');
     }
 
     public function login(Request $request)
     {
-        $request->validate([
-            'id' => ['required', 'string'],
-            'password' => ['required', 'string'],
+        $validated = $request->validate([
+            'id'       => ['required', 'string', 'max:50'],
+            'password' => ['required', 'string', 'max:100'],
         ], [
-            'id.required' => 'Nama pengguna wajib diisi.',
+            'id.required'       => 'Nama pengguna wajib diisi.',
             'password.required' => 'Kata sandi wajib diisi.',
         ]);
 
+        $idBersih = trim($validated['id']);
+        $throttleKey = Str::lower($idBersih) . '|' . $request->ip();
+
+        // Maksimal 5 kali percobaan gagal dalam 60 detik
+        if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
+            $detik = RateLimiter::availableIn($throttleKey);
+
+            return back()->withErrors([
+                'id' => "Terlalu banyak percobaan login. Coba lagi dalam {$detik} detik.",
+            ])->onlyInput('id');
+        }
+
         // 1. Cari user aktif berdasarkan ID
-        $pengguna = Pengguna::where('id', $request->id)
+        $pengguna = Pengguna::where('id', $idBersih)
             ->where('aktif', true)
             ->first();
 
         // 2. Cocokkan password memakai method dari model Pengguna
-        if ($pengguna && $pengguna->cocokKataSandi($request->password)) {
+        if ($pengguna && $pengguna->cocokKataSandi($validated['password'])) {
+            RateLimiter::clear($throttleKey);
+
             Auth::login($pengguna, $request->boolean('remember'));
             $request->session()->regenerate();
 
             if ($pengguna->peran === 'admin') {
-                return redirect()->route('admin.dasbor');
+                return redirect()->intended(route('admin.dasbor'));
             }
 
-            return redirect()->route('petugas.beranda');
+            return redirect()->intended(route('petugas.beranda'));
         }
+
+        // Catat percobaan gagal selama 60 detik
+        RateLimiter::hit($throttleKey, 60);
 
         return back()->withErrors([
             'id' => 'Nama pengguna salah, kata sandi tidak cocok, atau akun nonaktif.',

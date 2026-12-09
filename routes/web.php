@@ -14,11 +14,13 @@ use Illuminate\Support\Facades\Route;
 
 // Halaman Login
 Route::get('/', [LoginController::class, 'showLogin'])->name('login');
-Route::post('/login', [LoginController::class, 'login'])->name('login.post');
+Route::post('/login', [LoginController::class, 'login'])
+    ->middleware('throttle:5,1')
+    ->name('login.post');
 Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
 
 // Rute Petugas
-Route::middleware(['auth'])->prefix('petugas')->name('petugas.')->group(function () {
+Route::middleware(['auth', 'cek.aktif', 'peran:petugas'])->prefix('petugas')->name('petugas.')->group(function () {
     Route::get('/beranda', [PetugasController::class, 'beranda'])->name('beranda');
     Route::get('/scan', [PetugasController::class, 'scan'])->name('scan');
     Route::get('/cek/{kode_alat}', [PetugasController::class, 'cekAlat'])->name('cek');
@@ -26,7 +28,8 @@ Route::middleware(['auth'])->prefix('petugas')->name('petugas.')->group(function
     Route::post('/form/{formAlat}', [PetugasController::class, 'simpanForm'])->name('simpan');
 });
 
-Route::prefix('admin')->name('admin.')->group(function () {
+// Rute Admin
+Route::middleware(['auth', 'cek.aktif', 'peran:admin'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/dasbor', DasborController::class)->name('dasbor');
     Route::get('/pengguna', [PenggunaController::class, 'index'])->name('pengguna.index');
     Route::post('/pengguna', [PenggunaController::class, 'store'])->name('pengguna.store');
