@@ -153,6 +153,12 @@
             </div>
         @endif
 
+        @if (session('warning'))
+            <div class="mb-4 md:mb-6 p-3 rounded-2xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-medium text-center shadow-2xs shrink-0">
+                <i class="fa-solid fa-triangle-exclamation text-amber-500 mr-1"></i> {{ session('warning') }}
+            </div>
+        @endif
+
         <!-- ===================================================== -->
         <!-- GRID UTAMA (MENGISI SISA TINGGI LAYAR SECARA PENUH)   -->
         <!-- ===================================================== -->
@@ -186,7 +192,7 @@
             <!-- ================================================= -->
             <!-- KOLOM KANAN: KONTAINER UTAMA RIWAYAT (FULL HEIGHT) -->
             <!-- ================================================= -->
-            <div class="md:col-span-7 lg:col-span-8 xl:col-span-9 bg-white/95 md:bg-white backdrop-blur-xs rounded-[24px] border border-[#1D4E89]/50 md:border-slate-200/80 shadow-xs md:shadow-[0_4px_20px_rgba(18,52,90,0.04)] p-5 md:p-7 lg:p-8 flex-1 flex flex-col max-h-[62vh] md:max-h-none">
+            <div class="md:col-span-7 lg:col-span-8 xl:col-span-9 bg-white/95 md:bg-white backdrop-blur-xs rounded-[24px] border border-[#1D4E89]/50 md:border-slate-200/80 shadow-xs md:shadow-[0_4px_20px_rgba(18,52,90,0.04)] p-5 md:p-7 lg:p-8 flex-1 flex flex-col max-h-[68vh] md:max-h-none">
                 
                 <!-- Header Card Riwayat -->
                 <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between md:pb-5 md:mb-6 md:border-b md:border-slate-200/70 shrink-0">
@@ -199,15 +205,15 @@
                         </p>
                     </div>
 
-                    <!-- Switch Filter: Hari Ini vs Semua Riwayat -->
-                    <div class="grid grid-cols-2 gap-1.5 bg-[#EEF2F7] md:bg-[#F3F6FA] p-1 rounded-full mb-4 lg:mb-0 shrink-0 md:w-64">
+                    <!-- Switch Filter: Hari Ini vs 30 Hari Terakhir -->
+                    <div class="grid grid-cols-2 gap-1.5 bg-[#EEF2F7] md:bg-[#F3F6FA] p-1 rounded-full mb-4 lg:mb-0 shrink-0 md:w-72">
                         <a href="{{ route('petugas.beranda', ['filter' => 'hari_ini']) }}"
                            class="py-1.5 md:py-2 rounded-full text-center text-[11px] md:text-xs font-bold transition {{ $filter !== 'semua' ? 'bg-[#164278] md:bg-[#1D4E89] text-white shadow-xs' : 'text-slate-500 md:text-[#1F2937] hover:text-[#164278]' }}">
                             Hari Ini
                         </a>
                         <a href="{{ route('petugas.beranda', ['filter' => 'semua']) }}"
                            class="py-1.5 md:py-2 rounded-full text-center text-[11px] md:text-xs font-bold transition {{ $filter === 'semua' ? 'bg-[#164278] md:bg-[#1D4E89] text-white shadow-xs' : 'text-slate-500 md:text-[#1F2937] hover:text-[#164278]' }}">
-                            Semua Riwayat
+                            30 Hari Terakhir
                         </a>
                     </div>
                 </div>
@@ -280,14 +286,64 @@
                                 <i class="fa-regular fa-clipboard text-lg md:text-5xl"></i>
                             </div>
                             <p class="text-xs md:text-lg font-semibold md:font-extrabold text-slate-500 md:text-[#12345A]">
-                                {{ $filter === 'semua' ? 'Belum ada riwayat pengecekan' : 'Belum ada pengecekan hari ini' }}
+                                {{ $filter === 'semua' ? 'Belum ada riwayat 30 hari terakhir' : 'Belum ada pengecekan hari ini' }}
                             </p>
                             <p class="text-[11px] md:text-xs text-slate-400 md:text-[#1F2937]/75 mt-1 md:mt-2 max-w-sm leading-relaxed">
-                                {{ $filter === 'semua' ? 'Tekan tombol Scan QR untuk mulai memindai alat.' : 'Pilih tab "Semua Riwayat" untuk melihat pengecekan sebelumnya, atau lakukan scan QR baru.' }}
+                                {{ $filter === 'semua' ? 'Tekan tombol Scan QR untuk mulai memindai alat.' : 'Pilih tab "30 Hari Terakhir" untuk melihat pengecekan sebelumnya, atau lakukan scan QR baru.' }}
                             </p>
                         </div>
                     @endforelse
                 </div>
+
+                <!-- Pagination (Khusus Tab 30 Hari Terakhir, 10 Item per Halaman) -->
+                @if ($filter === 'semua' && method_exists($riwayatPengecekan, 'hasPages') && $riwayatPengecekan->hasPages())
+                    <div class="mt-4 pt-3.5 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-2.5 shrink-0">
+                        <p class="text-[11px] text-slate-500 font-medium">
+                            Menampilkan <span class="font-bold text-[#12345A]">{{ $riwayatPengecekan->firstItem() }}–{{ $riwayatPengecekan->lastItem() }}</span>
+                            dari <span class="font-bold text-[#12345A]">{{ $riwayatPengecekan->total() }}</span> riwayat
+                        </p>
+
+                        <div class="flex items-center gap-1">
+                            {{-- Tombol Sebelumnya --}}
+                            @if ($riwayatPengecekan->onFirstPage())
+                                <span class="w-8 h-8 rounded-full border border-slate-200 text-slate-300 flex items-center justify-center text-xs cursor-not-allowed">
+                                    <i class="fa-solid fa-chevron-left text-[10px]"></i>
+                                </span>
+                            @else
+                                <a href="{{ $riwayatPengecekan->previousPageUrl() }}"
+                                   class="w-8 h-8 rounded-full border border-slate-200 hover:border-[#1D4E89] text-[#12345A] hover:bg-[#1D4E89] hover:text-white flex items-center justify-center text-xs transition">
+                                    <i class="fa-solid fa-chevron-left text-[10px]"></i>
+                                </a>
+                            @endif
+
+                            {{-- Nomor Halaman --}}
+                            @foreach ($riwayatPengecekan->getUrlRange(max(1, $riwayatPengecekan->currentPage() - 2), min($riwayatPengecekan->lastPage(), $riwayatPengecekan->currentPage() + 2)) as $page => $url)
+                                @if ($page == $riwayatPengecekan->currentPage())
+                                    <span class="w-8 h-8 rounded-full bg-[#164278] md:bg-[#1D4E89] text-white font-bold text-xs flex items-center justify-center shadow-2xs">
+                                        {{ $page }}
+                                    </span>
+                                @else
+                                    <a href="{{ $url }}"
+                                       class="w-8 h-8 rounded-full border border-slate-200 hover:border-[#1D4E89] text-slate-600 hover:text-[#1D4E89] font-semibold text-xs flex items-center justify-center transition">
+                                        {{ $page }}
+                                    </a>
+                                @endif
+                            @endforeach
+
+                            {{-- Tombol Berikutnya --}}
+                            @if ($riwayatPengecekan->hasMorePages())
+                                <a href="{{ $riwayatPengecekan->nextPageUrl() }}"
+                                   class="w-8 h-8 rounded-full border border-slate-200 hover:border-[#1D4E89] text-[#12345A] hover:bg-[#1D4E89] hover:text-white flex items-center justify-center text-xs transition">
+                                    <i class="fa-solid fa-chevron-right text-[10px]"></i>
+                                </a>
+                            @else
+                                <span class="w-8 h-8 rounded-full border border-slate-200 text-slate-300 flex items-center justify-center text-xs cursor-not-allowed">
+                                    <i class="fa-solid fa-chevron-right text-[10px]"></i>
+                                </span>
+                            @endif
+                        </div>
+                    </div>
+                @endif
             </div>
 
         </div>

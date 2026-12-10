@@ -24,16 +24,20 @@ class PetugasController extends Controller
 
         $query = RiwayatPengecekan::with(['formAlat.alat', 'formAlat.templateForm', 'pengguna'])
             ->where('id_pengguna', Auth::id())
-            ->where('status', '!=', 'tertunda');
-
-        if ($filter !== 'semua') {
-            $query->whereDate('dicek_pada', today());
-        }
-
-        $riwayatPengecekan = $query
+            ->where('status', '!=', 'tertunda')
             ->latest('dicek_pada')
-            ->latest('id')
-            ->get();
+            ->latest('id');
+
+        if ($filter === 'semua') {
+            $riwayatPengecekan = $query
+                ->where('dicek_pada', '>=', now()->subDays(30)->startOfDay())
+                ->paginate(10)
+                ->withQueryString();
+        } else {
+            $riwayatPengecekan = $query
+                ->whereDate('dicek_pada', today())
+                ->get();
+        }
 
         return view('petugas.beranda', compact('riwayatPengecekan', 'filter'));
     }
