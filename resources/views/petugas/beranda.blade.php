@@ -12,10 +12,7 @@
 </head>
 <body class="bg-[#F8FAFC] md:bg-[#F3F6FA] text-[#1F2937] font-['Inter'] min-h-screen relative overflow-x-hidden flex flex-col justify-between md:justify-start">
 
-    <!-- ========================================================= -->
-    <!-- ORNAMEN GARIS SVG LENGKUNG (LATAR BELAKANG)               -->
-    <!-- ========================================================= -->
-    <!-- Ornamen Kanan Atas (Mobile) -->
+    <!-- ORNAMEN GARIS SVG LENGKUNG (LATAR BELAKANG) -->
     <div class="md:hidden fixed top-0 right-0 pointer-events-none z-0">
         <svg width="306" height="99" viewBox="0 0 306 99" fill="none" xmlns="http://www.w3.org/2000/svg">
             <path d="M0.480469 -40.2725C90.7369 80.5451 226.122 13.4242 338.942 -13.4241" stroke-width="1.2" stroke="#1D4E89" stroke-opacity="0.22"/>
@@ -26,7 +23,6 @@
         </svg>
     </div>
 
-    <!-- Ornamen Gelombang Kanan Atas (Desktop) -->
     <div class="hidden md:block fixed top-0 right-0 pointer-events-none z-0">
         <svg width="540" height="260" viewBox="0 0 540 260" fill="none" xmlns="http://www.w3.org/2000/svg">
             <path d="M20 -20C140 120 340 40 560 95" stroke="#1D4E89" stroke-opacity="0.22" stroke-width="1.4"/>
@@ -38,7 +34,6 @@
         </svg>
     </div>
 
-    <!-- Ornamen Kiri Tengah (Mobile) -->
     <div class="md:hidden fixed left-0 top-1/3 pointer-events-none z-0">
         <svg width="44" height="505" viewBox="0 0 44 505" fill="none" xmlns="http://www.w3.org/2000/svg">
             <path d="M-33.8462 0.460938C78.9743 94.4301 56.4102 309.217 -33.8462 403.186" stroke-width="1.2" stroke="#19A7A0" stroke-opacity="0.22"/>
@@ -50,7 +45,6 @@
         </svg>
     </div>
 
-    <!-- Ornamen Kanan Tengah (Mobile) -->
     <div class="md:hidden fixed right-0 top-24 pointer-events-none z-0">
         <svg width="52" height="498" viewBox="0 0 52 498" fill="none" xmlns="http://www.w3.org/2000/svg">
             <path d="M85.426 0.503174C-38.6766 81.0482 -16.1125 268.987 85.426 376.38" stroke-width="1.2" stroke="#1D4E89" stroke-opacity="0.18"/>
@@ -63,7 +57,6 @@
         </svg>
     </div>
 
-    <!-- Ornamen Kanan Bawah (Mobile) -->
     <div class="md:hidden fixed right-0 bottom-0 pointer-events-none z-0">
         <svg width="44" height="230" viewBox="0 0 44 230" fill="none" xmlns="http://www.w3.org/2000/svg">
             <path d="M76.8874 0.362183C-35.9331 107.756 -13.369 282.27 76.8874 362.815" stroke="#1D4E89" stroke-opacity="0.1"/>
@@ -71,16 +64,11 @@
         </svg>
     </div>
 
-    <!-- ========================================================= -->
-    <!-- KONTEN UTAMA (FLUID WIDTH & FULL HEIGHT DI DESKTOP)       -->
-    <!-- ========================================================= -->
+    <!-- KONTEN UTAMA -->
     <div id="kontenUtama" class="relative z-10 w-full max-w-md md:max-w-none mx-auto px-5 md:px-8 lg:px-12 pt-7 md:pt-6 pb-28 md:pb-8 flex-1 flex flex-col">
 
-        <!-- ===================================================== -->
-        <!-- HEADER DESKTOP (FULL NAMA PETUGAS & TOMBOL KELUAR)    -->
-        <!-- ===================================================== -->
-        <header class="hidden md:flex items-center justify-between bg-white rounded-2xl px-7 py-4 shadow-[0_6px_24px_rgba(18,52,90,0.06)] border border-slate-200/70 mb-6 lg:mb-7 shrink-0">
-            <!-- Kiri (Full): Avatar & Nama Petugas -->
+        <!-- HEADER DESKTOP -->
+        <header class="anim-fade-up hidden md:flex items-center justify-between bg-white rounded-2xl px-7 py-4 shadow-[0_6px_24px_rgba(18,52,90,0.06)] border border-slate-200/70 mb-6 lg:mb-7 shrink-0">
             <div class="flex items-center gap-4 flex-1 min-w-0">
                 <div class="relative shrink-0">
                     <div class="w-12 h-12 rounded-full p-[2.5px] bg-gradient-to-b from-[#19A7A0] to-[#12345A]">
@@ -102,21 +90,18 @@
                 </div>
             </div>
 
-            <!-- Kanan: Tombol Keluar -->
-            <form action="{{ route('logout') }}" method="POST" class="shrink-0 ml-4">
+            <form action="{{ route('logout') }}" method="POST" class="form-loading shrink-0 ml-4" data-loading-text="Keluar dari sesi...">
                 @csrf
                 <button type="submit"
-                    class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#F3F6FA] hover:bg-[#12345A] text-[#12345A] hover:text-white border border-[#12345A] text-xs font-bold transition">
+                    class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#F3F6FA] hover:bg-[#12345A] text-[#12345A] hover:text-white border border-[#12345A] text-xs font-bold transition active:scale-95">
                     <i class="fa-solid fa-right-from-bracket"></i>
                     <span>Keluar</span>
                 </button>
             </form>
         </header>
 
-        <!-- ===================================================== -->
-        <!-- CARD HEADER SELAMAT DATANG (KHUSUS MOBILE)            -->
-        <!-- ===================================================== -->
-        <div class="md:hidden bg-white rounded-[22px] px-5 py-4 shadow-[0_6px_24px_rgba(18,52,90,0.08)] border border-slate-100 flex items-center justify-between mb-6">
+        <!-- CARD HEADER MOBILE -->
+        <div class="anim-fade-up md:hidden bg-white rounded-[22px] px-5 py-4 shadow-[0_6px_24px_rgba(18,52,90,0.08)] border border-slate-100 flex items-center justify-between mb-6">
             <div class="flex items-center gap-4">
                 <div class="relative shrink-0">
                     <div class="w-14 h-14 rounded-full p-[3px] bg-gradient-to-b from-[#19A7A0] to-[#12345A]">
@@ -138,36 +123,46 @@
                 </div>
             </div>
 
-            <form action="{{ route('logout') }}" method="POST">
+            <form action="{{ route('logout') }}" method="POST" class="form-loading" data-loading-text="Keluar dari sesi...">
                 @csrf
                 <button type="submit" title="Keluar"
-                    class="w-9 h-9 rounded-full bg-slate-100 hover:bg-rose-50 text-slate-400 hover:text-rose-500 flex items-center justify-center transition">
+                    class="w-9 h-9 rounded-full bg-slate-100 hover:bg-rose-50 text-slate-400 hover:text-rose-500 flex items-center justify-center transition active:scale-90">
                     <i class="fa-solid fa-right-from-bracket text-xs"></i>
                 </button>
             </form>
         </div>
 
+        <!-- ALERT SUKSES (OTOMATIS HILANG 5 DETIK / BISA DI-CLOSE) -->
         @if (session('success'))
-            <div class="mb-4 md:mb-6 p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-medium text-center shadow-2xs shrink-0">
-                <i class="fa-solid fa-circle-check mr-1"></i> {{ session('success') }}
+            <div class="anim-alert mb-4 md:mb-6 p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-medium flex items-center justify-between gap-3 shadow-2xs shrink-0">
+                <div class="flex items-center gap-2">
+                    <i class="fa-solid fa-circle-check text-emerald-500 text-sm"></i>
+                    <span>{{ session('success') }}</span>
+                </div>
+                <button type="button" onclick="tutupAlert(this.closest('.anim-alert'))" class="text-emerald-400 hover:text-emerald-700 transition">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
             </div>
         @endif
 
+        <!-- ALERT WARNING (TETAP MUNCUL SAMPAI DI-CLOSE) -->
         @if (session('warning'))
-            <div class="mb-4 md:mb-6 p-3 rounded-2xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-medium text-center shadow-2xs shrink-0">
-                <i class="fa-solid fa-triangle-exclamation text-amber-500 mr-1"></i> {{ session('warning') }}
+            <div data-persist class="anim-alert mb-4 md:mb-6 p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-medium flex items-center justify-between gap-3 shadow-2xs shrink-0">
+                <div class="flex items-center gap-2">
+                    <i class="fa-solid fa-triangle-exclamation text-amber-500 text-sm"></i>
+                    <span>{{ session('warning') }}</span>
+                </div>
+                <button type="button" onclick="tutupAlert(this.closest('.anim-alert'))" class="text-amber-400 hover:text-amber-700 transition">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
             </div>
         @endif
 
-        <!-- ===================================================== -->
-        <!-- GRID UTAMA (MENGISI SISA TINGGI LAYAR SECARA PENUH)   -->
-        <!-- ===================================================== -->
+        <!-- GRID UTAMA -->
         <div class="flex-1 flex flex-col md:grid md:grid-cols-12 md:gap-6 lg:gap-8">
 
-            <!-- ================================================= -->
-            <!-- KOLOM KIRI DESKTOP: AKSI SCAN QR (PROPORSIONAL)   -->
-            <!-- ================================================= -->
-            <aside class="hidden md:block md:col-span-5 lg:col-span-4 xl:col-span-3">
+            <!-- KOLOM KIRI DESKTOP: SCAN QR -->
+            <aside class="anim-fade-up hidden md:block md:col-span-5 lg:col-span-4 xl:col-span-3" style="animation-delay: 60ms;">
                 <div class="sticky top-6 bg-gradient-to-br from-[#12345A] via-[#153E6E] to-[#1D4E89] rounded-[24px] p-6 lg:p-7 text-white shadow-[0_10px_28px_rgba(18,52,90,0.14)] relative overflow-hidden">
                     <div class="absolute -right-12 -bottom-14 w-48 h-48 rounded-full bg-[#1D4E89]/60 pointer-events-none"></div>
                     <div class="absolute right-8 -top-10 w-32 h-32 rounded-full bg-[#19A7A0]/15 blur-xl pointer-events-none"></div>
@@ -181,7 +176,8 @@
                         </p>
 
                         <a href="{{ route('petugas.scan') }}"
-                           class="mt-6 w-full py-3.5 px-5 rounded-xl bg-[#19A7A0] hover:bg-[#169690] active:scale-[0.99] text-[#12345A] font-extrabold text-sm flex items-center justify-center gap-2.5 shadow-md transition">
+                           class="link-loading mt-6 w-full py-3.5 px-5 rounded-xl bg-[#19A7A0] hover:bg-[#169690] active:scale-[0.98] text-[#12345A] font-extrabold text-sm flex items-center justify-center gap-2.5 shadow-md transition"
+                           data-loading-text="Membuka kamera scan...">
                             <i class="fa-solid fa-qrcode text-base"></i>
                             <span>Scan QR</span>
                         </a>
@@ -189,10 +185,8 @@
                 </div>
             </aside>
 
-            <!-- ================================================= -->
-            <!-- KOLOM KANAN: KONTAINER UTAMA RIWAYAT (FULL HEIGHT) -->
-            <!-- ================================================= -->
-            <div class="md:col-span-7 lg:col-span-8 xl:col-span-9 bg-white/95 md:bg-white backdrop-blur-xs rounded-[24px] border border-[#1D4E89]/50 md:border-slate-200/80 shadow-xs md:shadow-[0_4px_20px_rgba(18,52,90,0.04)] p-5 md:p-7 lg:p-8 flex-1 flex flex-col max-h-[68vh] md:max-h-none">
+            <!-- KOLOM KANAN: KONTAINER RIWAYAT -->
+            <div class="anim-fade-up md:col-span-7 lg:col-span-8 xl:col-span-9 bg-white/95 md:bg-white backdrop-blur-xs rounded-[24px] border border-[#1D4E89]/50 md:border-slate-200/80 shadow-xs md:shadow-[0_4px_20px_rgba(18,52,90,0.04)] p-5 md:p-7 lg:p-8 flex-1 flex flex-col max-h-[68vh] md:max-h-none" style="animation-delay: 110ms;">
                 
                 <!-- Header Card Riwayat -->
                 <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between md:pb-5 md:mb-6 md:border-b md:border-slate-200/70 shrink-0">
@@ -208,17 +202,19 @@
                     <!-- Switch Filter: Hari Ini vs 30 Hari Terakhir -->
                     <div class="grid grid-cols-2 gap-1.5 bg-[#EEF2F7] md:bg-[#F3F6FA] p-1 rounded-full mb-4 lg:mb-0 shrink-0 md:w-72">
                         <a href="{{ route('petugas.beranda', ['filter' => 'hari_ini']) }}"
-                           class="py-1.5 md:py-2 rounded-full text-center text-[11px] md:text-xs font-bold transition {{ $filter !== 'semua' ? 'bg-[#164278] md:bg-[#1D4E89] text-white shadow-xs' : 'text-slate-500 md:text-[#1F2937] hover:text-[#164278]' }}">
+                           class="link-loading py-1.5 md:py-2 rounded-full text-center text-[11px] md:text-xs font-bold transition {{ $filter !== 'semua' ? 'bg-[#164278] md:bg-[#1D4E89] text-white shadow-xs' : 'text-slate-500 md:text-[#1F2937] hover:text-[#164278]' }}"
+                           data-loading-text="Memuat riwayat hari ini...">
                             Hari Ini
                         </a>
                         <a href="{{ route('petugas.beranda', ['filter' => 'semua']) }}"
-                           class="py-1.5 md:py-2 rounded-full text-center text-[11px] md:text-xs font-bold transition {{ $filter === 'semua' ? 'bg-[#164278] md:bg-[#1D4E89] text-white shadow-xs' : 'text-slate-500 md:text-[#1F2937] hover:text-[#164278]' }}">
+                           class="link-loading py-1.5 md:py-2 rounded-full text-center text-[11px] md:text-xs font-bold transition {{ $filter === 'semua' ? 'bg-[#164278] md:bg-[#1D4E89] text-white shadow-xs' : 'text-slate-500 md:text-[#1F2937] hover:text-[#164278]' }}"
+                           data-loading-text="Memuat riwayat 30 hari...">
                             30 Hari Terakhir
                         </a>
                     </div>
                 </div>
 
-                <!-- List Kartu Riwayat (Adaptif 1 / 2 / 3 Kolom Sesuai Lebar Kanvas) -->
+                <!-- List Kartu Riwayat -->
                 <div class="space-y-3.5 md:space-y-0 md:grid md:grid-cols-1 lg:grid-cols-2 2xl:grid-cols-3 md:gap-4 md:content-start overflow-y-auto pr-1.5 flex-1 custom-scrollbar">
                     @forelse($riwayatPengecekan as $item)
                         @php
@@ -227,7 +223,8 @@
                             $isBagus = $item->status === 'bagus';
                         @endphp
 
-                        <div class="bg-white rounded-[18px] border border-[#19A7A0]/70 p-3.5 md:p-4 shadow-[0_3px_10px_rgba(25,167,160,0.08)] flex flex-col justify-between">
+                        <div class="anim-fade-up card-smooth bg-white rounded-[18px] border border-[#19A7A0]/70 p-3.5 md:p-4 shadow-[0_3px_10px_rgba(25,167,160,0.08)] flex flex-col justify-between"
+                             style="animation-delay: {{ min($loop->index * 45, 450) }}ms;">
                             <div>
                                 <div class="flex items-center justify-between gap-2">
                                     <span class="px-3.5 py-1 rounded-full bg-[#164278] md:bg-[#12345A] text-white text-xs font-extrabold tracking-wide uppercase">
@@ -273,7 +270,7 @@
                                         data-waktu="{{ $item->dicek_pada ? $item->dicek_pada->format('d M Y, H:i') . ' WIB' : '-' }}"
                                         data-status="{{ $isBagus ? 'Selesai (Bagus)' : 'Kurang Bagus / Perlu Perbaikan' }}"
                                         data-catatan="{{ $item->catatan ?: 'Tidak ada catatan tambahan.' }}"
-                                        class="shrink-0 inline-flex items-center gap-1 px-3.5 py-1 rounded-full border border-[#164278] md:border-[#1D4E89] text-[#164278] md:text-[#1D4E89] hover:bg-[#164278] md:hover:bg-[#1D4E89] hover:text-white text-[11px] font-bold transition">
+                                        class="shrink-0 inline-flex items-center gap-1 px-3.5 py-1 rounded-full border border-[#164278] md:border-[#1D4E89] text-[#164278] md:text-[#1D4E89] hover:bg-[#164278] md:hover:bg-[#1D4E89] hover:text-white text-[11px] font-bold transition active:scale-95">
                                         <span>Lihat</span>
                                         <i class="fa-solid fa-chevron-right text-[9px]"></i>
                                     </button>
@@ -281,7 +278,7 @@
                             </div>
                         </div>
                     @empty
-                        <div class="md:col-span-full h-44 md:h-full md:min-h-[340px] flex flex-col items-center justify-center text-center px-4 py-8">
+                        <div class="anim-fade-up md:col-span-full h-44 md:h-full md:min-h-[340px] flex flex-col items-center justify-center text-center px-4 py-8">
                             <div class="w-12 h-12 md:w-16 md:h-16 rounded-full md:rounded-none bg-slate-100 md:bg-transparent text-slate-400 md:text-[#1D4E89] flex items-center justify-center mb-2.5 md:mb-4">
                                 <i class="fa-regular fa-clipboard text-lg md:text-5xl"></i>
                             </div>
@@ -304,19 +301,17 @@
                         </p>
 
                         <div class="flex items-center gap-1">
-                            {{-- Tombol Sebelumnya --}}
                             @if ($riwayatPengecekan->onFirstPage())
                                 <span class="w-8 h-8 rounded-full border border-slate-200 text-slate-300 flex items-center justify-center text-xs cursor-not-allowed">
                                     <i class="fa-solid fa-chevron-left text-[10px]"></i>
                                 </span>
                             @else
                                 <a href="{{ $riwayatPengecekan->previousPageUrl() }}"
-                                   class="w-8 h-8 rounded-full border border-slate-200 hover:border-[#1D4E89] text-[#12345A] hover:bg-[#1D4E89] hover:text-white flex items-center justify-center text-xs transition">
+                                   class="link-loading w-8 h-8 rounded-full border border-slate-200 hover:border-[#1D4E89] text-[#12345A] hover:bg-[#1D4E89] hover:text-white flex items-center justify-center text-xs transition active:scale-90">
                                     <i class="fa-solid fa-chevron-left text-[10px]"></i>
                                 </a>
                             @endif
 
-                            {{-- Nomor Halaman --}}
                             @foreach ($riwayatPengecekan->getUrlRange(max(1, $riwayatPengecekan->currentPage() - 2), min($riwayatPengecekan->lastPage(), $riwayatPengecekan->currentPage() + 2)) as $page => $url)
                                 @if ($page == $riwayatPengecekan->currentPage())
                                     <span class="w-8 h-8 rounded-full bg-[#164278] md:bg-[#1D4E89] text-white font-bold text-xs flex items-center justify-center shadow-2xs">
@@ -324,16 +319,15 @@
                                     </span>
                                 @else
                                     <a href="{{ $url }}"
-                                       class="w-8 h-8 rounded-full border border-slate-200 hover:border-[#1D4E89] text-slate-600 hover:text-[#1D4E89] font-semibold text-xs flex items-center justify-center transition">
+                                       class="link-loading w-8 h-8 rounded-full border border-slate-200 hover:border-[#1D4E89] text-slate-600 hover:text-[#1D4E89] font-semibold text-xs flex items-center justify-center transition active:scale-90">
                                         {{ $page }}
                                     </a>
                                 @endif
                             @endforeach
 
-                            {{-- Tombol Berikutnya --}}
                             @if ($riwayatPengecekan->hasMorePages())
                                 <a href="{{ $riwayatPengecekan->nextPageUrl() }}"
-                                   class="w-8 h-8 rounded-full border border-slate-200 hover:border-[#1D4E89] text-[#12345A] hover:bg-[#1D4E89] hover:text-white flex items-center justify-center text-xs transition">
+                                   class="link-loading w-8 h-8 rounded-full border border-slate-200 hover:border-[#1D4E89] text-[#12345A] hover:bg-[#1D4E89] hover:text-white flex items-center justify-center text-xs transition active:scale-90">
                                     <i class="fa-solid fa-chevron-right text-[10px]"></i>
                                 </a>
                             @else
@@ -349,16 +343,15 @@
         </div>
     </div>
 
-    <!-- ========================================================= -->
-    <!-- BOTTOM BAR NAVY + TOMBOL SCAN QR BULAT DI TENGAH (MOBILE) -->
-    <!-- ========================================================= -->
+    <!-- BOTTOM BAR MOBILE -->
     <div class="md:hidden fixed bottom-0 inset-x-0 z-30 flex justify-center pointer-events-none">
         <div class="w-full max-w-md relative h-16 pointer-events-auto">
             <svg class="w-full h-full drop-shadow-[0_-4px_12px_rgba(18,52,90,0.12)]" viewBox="0 0 390 64" fill="none" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
             </svg>
 
             <a href="{{ route('petugas.scan') }}" title="Scan QR Alat"
-               class="absolute -top-6 left-1/2 -translate-x-1/2 w-16 h-16 rounded-full bg-gradient-to-b from-[#19A7A0] to-[#1D4E89] p-1 shadow-[0_8px_20px_rgba(25,167,160,0.45)] hover:scale-105 active:scale-95 transition flex items-center justify-center">
+               class="link-loading absolute -top-6 left-1/2 -translate-x-1/2 w-16 h-16 rounded-full bg-gradient-to-b from-[#19A7A0] to-[#1D4E89] p-1 shadow-[0_8px_20px_rgba(25,167,160,0.45)] hover:scale-105 active:scale-95 transition flex items-center justify-center"
+               data-loading-text="Membuka kamera scan...">
                 <div class="w-full h-full rounded-full border-2 border-white/40 flex items-center justify-center text-white">
                     <i class="fa-solid fa-qrcode text-2xl"></i>
                 </div>
@@ -366,14 +359,12 @@
         </div>
     </div>
 
-    <!-- ========================================================= -->
-    <!-- MODAL DETAIL RIWAYAT (SAAT KLIK "LIHAT >")                 -->
-    <!-- ========================================================= -->
-    <div id="modalDetail" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 backdrop-blur-xs p-5">
-        <div class="w-full max-w-sm bg-white rounded-3xl p-6 shadow-2xl border border-slate-200">
+    <!-- MODAL DETAIL RIWAYAT -->
+    <div id="modalDetail" onclick="if(event.target === this) tutupDetailRiwayat()" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 backdrop-blur-xs p-5 transition-opacity">
+        <div class="anim-modal-box w-full max-w-sm bg-white rounded-3xl p-6 shadow-2xl border border-slate-200">
             <div class="flex items-center justify-between mb-3">
                 <span id="detailAlat" class="px-3.5 py-1 rounded-full bg-[#164278] text-white text-xs font-extrabold"></span>
-                <button type="button" onclick="tutupDetailRiwayat()" class="text-slate-400 hover:text-slate-600 text-lg">
+                <button type="button" onclick="tutupDetailRiwayat()" class="text-slate-400 hover:text-slate-600 text-lg transition">
                     <i class="fa-solid fa-xmark"></i>
                 </button>
             </div>
@@ -404,24 +395,16 @@
             </div>
 
             <button type="button" onclick="tutupDetailRiwayat()"
-                class="w-full mt-5 py-2.5 rounded-full bg-[#164278] hover:bg-[#12345A] text-white text-xs font-bold transition">
+                class="w-full mt-5 py-2.5 rounded-full bg-[#164278] hover:bg-[#12345A] text-white text-xs font-bold transition active:scale-95">
                 Tutup
             </button>
         </div>
     </div>
 
     <style>
-        .custom-scrollbar::-webkit-scrollbar {
-            width: 5px;
-        }
-        .custom-scrollbar::-webkit-scrollbar-track {
-            background: #E5E7EB;
-            border-radius: 9999px;
-        }
-        .custom-scrollbar::-webkit-scrollbar-thumb {
-            background: #9CA3AF;
-            border-radius: 9999px;
-        }
+        .custom-scrollbar::-webkit-scrollbar { width: 5px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: #E5E7EB; border-radius: 9999px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #9CA3AF; border-radius: 9999px; }
     </style>
 
     <script>
@@ -444,5 +427,7 @@
             modal.classList.remove('flex');
         }
     </script>
+
+    @include('partials.ui-animations')
 </body>
 </html>

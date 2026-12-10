@@ -37,9 +37,7 @@
 </head>
 <body class="bg-[#F3F6FA] min-h-screen flex flex-col justify-between font-['Inter'] text-[#1F2937] relative overflow-x-hidden">
 
-    <!-- ========================================================= -->
-    <!-- ORNAMEN GARIS SVG LENGKUNG (LATAR BELAKANG)               -->
-    <!-- ========================================================= -->
+    <!-- ORNAMEN GARIS SVG LENGKUNG (LATAR BELAKANG) -->
     <div class="fixed top-0 right-0 pointer-events-none z-0">
         <svg width="306" height="99" viewBox="0 0 306 99" fill="none" xmlns="http://www.w3.org/2000/svg">
             <path d="M0.480469 -40.2725C90.7369 80.5451 226.122 13.4242 338.942 -13.4241" stroke-width="1.2" stroke="#1D4E89" stroke-opacity="0.18"/>
@@ -57,12 +55,10 @@
         </svg>
     </div>
 
-    <!-- ========================================================= -->
-    <!-- HEADER PROFIL & TOMBOL KEMBALI                            -->
-    <!-- ========================================================= -->
+    <!-- HEADER PROFIL & TOMBOL KEMBALI -->
     <header class="relative z-10 w-full max-w-md md:max-w-2xl mx-auto px-5 pt-6 pb-4">
         <!-- Kartu Profil -->
-        <div class="bg-white/95 backdrop-blur-xs rounded-[22px] px-4 py-3.5 shadow-[0_6px_24px_rgba(18,52,90,0.07)] border border-slate-100 flex items-center justify-between">
+        <div class="anim-fade-up bg-white/95 backdrop-blur-xs rounded-[22px] px-4 py-3.5 shadow-[0_6px_24px_rgba(18,52,90,0.07)] border border-slate-100 flex items-center justify-between">
             <div class="flex items-center gap-3.5">
                 <div class="relative w-12 h-12 rounded-full p-[2.5px] bg-gradient-to-b from-[#19A7A0] to-[#12345A] shrink-0">
                     <div class="w-full h-full rounded-full bg-white flex flex-col items-center justify-end overflow-hidden pt-1">
@@ -85,19 +81,45 @@
                 <input type="hidden" name="kode_alat" id="hiddenKodeAlat">
             </form>
 
-            <form action="{{ route('logout') }}" method="POST">
+            <form action="{{ route('logout') }}" method="POST" class="form-loading" data-loading-text="Keluar dari sesi...">
                 @csrf
                 <button type="submit" title="Keluar"
-                    class="w-9 h-9 rounded-full bg-slate-100 hover:bg-rose-50 text-slate-400 hover:text-rose-500 flex items-center justify-center transition">
+                    class="w-9 h-9 rounded-full bg-slate-100 hover:bg-rose-50 text-slate-400 hover:text-rose-500 flex items-center justify-center transition active:scale-90">
                     <i class="fa-solid fa-right-from-bracket text-xs"></i>
                 </button>
             </form>
         </div>
 
+        <!-- Alert Notifikasi -->
+        @if (session('success'))
+            <div class="anim-alert mt-3 p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-medium flex items-center justify-between gap-3 shadow-2xs shrink-0">
+                <div class="flex items-center gap-2">
+                    <i class="fa-solid fa-circle-check text-emerald-500 text-sm"></i>
+                    <span>{{ session('success') }}</span>
+                </div>
+                <button type="button" onclick="tutupAlert(this.closest('.anim-alert'))" class="text-emerald-400 hover:text-emerald-700 transition">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+        @endif
+
+        @if (session('error'))
+            <div data-persist class="anim-alert mt-3 p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-medium flex items-center justify-between gap-3 shadow-2xs shrink-0">
+                <div class="flex items-center gap-2">
+                    <i class="fa-solid fa-triangle-exclamation text-amber-500 text-sm"></i>
+                    <span>{{ session('error') }}</span>
+                </div>
+                <button type="button" onclick="tutupAlert(this.closest('.anim-alert'))" class="text-amber-400 hover:text-amber-700 transition">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+        @endif
+
         <!-- Bar Navigasi Kembali ke Riwayat -->
-        <div class="mt-3.5 flex items-center justify-between">
+        <div class="anim-fade-up mt-3.5 flex items-center justify-between" style="animation-delay: 70ms;">
             <a href="{{ route('petugas.beranda') }}"
-               class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white hover:bg-[#164278] text-[#164278] hover:text-white border border-slate-200/80 text-xs font-bold shadow-2xs transition">
+               class="link-loading inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white hover:bg-[#164278] text-[#164278] hover:text-white border border-slate-200/80 text-xs font-bold shadow-2xs transition active:scale-95"
+               data-loading-text="Memuat beranda...">
                 <i class="fa-solid fa-chevron-left text-[10px]"></i>
                 <span>Kembali ke Riwayat</span>
             </a>
@@ -107,23 +129,10 @@
             </span>
         </div>
 
-        <!-- Alert Notifikasi -->
-        @if(session('success'))
-            <div class="mt-3 p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs text-center font-medium">
-                <i class="fa-solid fa-circle-check mr-1"></i> {{ session('success') }}
-            </div>
-        @endif
-        @if(session('error'))
-            <div class="mt-3 p-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-600 text-xs text-center font-medium">
-                <i class="fa-solid fa-circle-exclamation mr-1"></i> {{ session('error') }}
-            </div>
-        @endif
     </header>
 
-    <!-- ========================================================= -->
-    <!-- AREA UTAMA KAMERA SCANNER (RESPONSIF MOBILE & DESKTOP)    -->
-    <!-- ========================================================= -->
-    <main class="relative z-10 flex-1 flex flex-col w-full md:max-w-2xl md:mx-auto md:pb-8">
+    <!-- AREA UTAMA KAMERA SCANNER -->
+    <main class="anim-fade-up relative z-10 flex-1 flex flex-col w-full md:max-w-2xl md:mx-auto md:pb-8" style="animation-delay: 130ms;">
         <div class="flex-1 bg-gradient-to-b from-[#1D4E89] to-[#12345A] rounded-t-[32px] md:rounded-[32px] px-6 pt-8 pb-9 flex flex-col items-center justify-center shadow-[0_-8px_30px_rgba(18,52,90,0.15)] md:shadow-xl">
             
             <!-- Judul Panduan -->
@@ -144,7 +153,7 @@
             <div class="relative w-64 h-64 sm:w-72 sm:h-72 bg-[#0D2542] rounded-[28px] p-1.5 border-2 border-[#19A7A0]/80 shadow-[0_12px_32px_rgba(0,0,0,0.3)] overflow-hidden flex items-center justify-center">
                 <div id="reader"></div>
 
-                <!-- 4 Siku Sudut Bidik (Corner Brackets) -->
+                <!-- 4 Siku Sudut Bidik -->
                 <div class="pointer-events-none absolute inset-5">
                     <span class="absolute top-0 left-0 w-7 h-7 border-t-[3.5px] border-l-[3.5px] border-[#5EEAD4] rounded-tl-xl"></span>
                     <span class="absolute top-0 right-0 w-7 h-7 border-t-[3.5px] border-r-[3.5px] border-[#5EEAD4] rounded-tr-xl"></span>
@@ -156,10 +165,10 @@
                 </div>
                 
                 <!-- Pesan Status Kamera -->
-                <p id="statusKamera" class="absolute inset-0 bg-[#0D2542]/85 flex flex-col items-center justify-center text-xs text-blue-100 text-center px-5">
-                    <i class="fa-solid fa-camera mb-2 text-xl text-[#5EEAD4]"></i>
+                <div id="statusKamera" class="absolute inset-0 bg-[#0D2542]/85 flex flex-col items-center justify-center text-xs text-blue-100 text-center px-5 transition-opacity duration-300">
+                    <i class="fa-solid fa-camera mb-2 text-xl text-[#5EEAD4] animate-pulse"></i>
                     <span>Menyalakan kamera...</span>
-                </p>
+                </div>
             </div>
 
         </div>
@@ -171,7 +180,6 @@
         const garisLaser = document.getElementById('garisLaser');
         let sedangMemproses = false;
 
-        // Ekstrak ID alat murni (aman jika QR berisi teks ID langsung maupun URL)
         function ekstrakIdAlat(rawText) {
             let teks = rawText.trim();
             if (teks.includes('/')) {
@@ -186,12 +194,19 @@
         }
 
         function onScanSuccess(decodedText) {
+            if (navigator.vibrate) navigator.vibrate(80);
             if (sedangMemproses) return;
             sedangMemproses = true;
 
             const idAlat = ekstrakIdAlat(decodedText);
-            statusKamera.style.display = 'flex';
-            statusKamera.innerHTML = '<i class="fa-solid fa-spinner fa-spin mb-2 text-2xl text-[#5EEAD4]"></i><span class="font-semibold">Memverifikasi ' + idAlat + '...</span>';
+
+            if (typeof window.tampilkanLoading === 'function') {
+                window.tampilkanLoading('Memverifikasi alat ' + idAlat + '...');
+            } else {
+                statusKamera.style.display = 'flex';
+                statusKamera.classList.remove('opacity-0');
+                statusKamera.innerHTML = '<i class="fa-solid fa-spinner fa-spin mb-2 text-2xl text-[#5EEAD4]"></i><span class="font-semibold">Memverifikasi ' + idAlat + '...</span>';
+            }
 
             html5QrCode.stop().then(() => {
                 kirimKodeKeServer(idAlat);
@@ -210,12 +225,23 @@
                 onScanSuccess,
                 () => {}
             ).then(() => {
-                statusKamera.style.display = 'none';
+                statusKamera.classList.add('opacity-0');
+                setTimeout(() => {
+                    statusKamera.style.display = 'none';
+                }, 300);
             }).catch(() => {
                 if (garisLaser) garisLaser.style.display = 'none';
                 statusKamera.innerHTML = '<i class="fa-solid fa-video-slash mb-2 text-xl text-rose-300"></i><span>Kamera tidak aktif. Pastikan izin kamera pada browser sudah diizinkan dan diakses via HTTPS.</span>';
             });
         });
+
+        window.addEventListener('pageshow', (event) => {
+            if (event.persisted) {
+                sedangMemproses = false;
+            }
+        });
     </script>
+
+    @include('partials.ui-animations')
 </body>
 </html>

@@ -56,13 +56,13 @@
         </div>
 
         <!-- FORM UTAMA -->
-        <form id="formChecklist" action="{{ route('petugas.simpan', $formAlat->kodeTerenkripsi()) }}" method="POST" class="relative z-10 w-full max-w-md mx-auto px-5 pt-6 pb-8 flex-1 flex flex-col justify-between">
+        <form id="formChecklist" action="{{ route('petugas.simpan', $formAlat->kodeTerenkripsi()) }}" method="POST" class="form-loading relative z-10 w-full max-w-md mx-auto px-5 pt-6 pb-8 flex-1 flex flex-col justify-between" data-loading-text="Menyimpan & membuat laporan PDF...">
             @csrf
             <input type="hidden" name="catatan" id="hiddenCatatan" value="{{ old('catatan') }}">
 
             <div class="space-y-4">
                 <!-- CARD ATAS: DIAGRAM ALAT -->
-                <div class="bg-white/95 backdrop-blur-xs rounded-2xl border border-[#19A7A0]/30 shadow-xs overflow-hidden">
+                <div class="anim-fade-up bg-white/95 backdrop-blur-xs rounded-2xl border border-[#19A7A0]/30 shadow-xs overflow-hidden">
                     <div class="bg-[#12345A] px-4 py-3 flex items-center justify-between">
                         <h1 class="text-white text-xs font-bold tracking-wide">
                             {{ $template->nama }}
@@ -100,15 +100,22 @@
                 </div>
 
                 @if ($errors->any())
-                    <div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-600 text-xs text-center font-medium">
-                        {{ $errors->first() }}
+                    <div class="anim-alert p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-600 text-xs flex items-center justify-between gap-2 font-medium">
+                        <div class="flex items-center gap-2">
+                            <i class="fa-solid fa-circle-exclamation text-rose-500"></i>
+                            <span>{{ $errors->first() }}</span>
+                        </div>
+                        <button type="button" onclick="tutupAlert(this.closest('.anim-alert'))" class="text-rose-400 hover:text-rose-700 transition">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
                     </div>
                 @endif
 
                 <!-- DAFTAR PERTANYAAN CHECKLIST -->
                 <div class="space-y-3.5">
                     @forelse($daftarTugas as $index => $tugas)
-                        <div class="bg-[#F8FAFC]/90 backdrop-blur-xs rounded-2xl border border-slate-200/80 p-4 shadow-2xs">
+                        <div class="anim-fade-up card-smooth bg-[#F8FAFC]/90 backdrop-blur-xs rounded-2xl border border-slate-200/80 p-4 shadow-2xs"
+                             style="animation-delay: {{ min(($index + 1) * 55, 500) }}ms;">
                             <p class="text-xs font-bold text-[#1F2937] mb-3.5 leading-relaxed">
                                 {{ $index + 1 }}. {{ $tugas->nama }}
                             </p>
@@ -120,9 +127,9 @@
                                            data-nama-tugas="{{ $tugas->nama }}"
                                            {{ old('jawaban.' . $tugas->id) === 'bagus' ? 'checked' : '' }}
                                            class="peer sr-only" required>
-                                    <div class="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-[#EEF2F7] border border-transparent text-slate-600 peer-checked:bg-[#19A7A0]/15 peer-checked:border-[#19A7A0] peer-checked:text-[#12345A] transition">
-                                        <span class="w-4 h-4 rounded-full border border-slate-400 flex items-center justify-center shrink-0">
-                                            <span class="w-2 h-2 rounded-full bg-[#19A7A0] opacity-0 transition-opacity"></span>
+                                    <div class="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-[#EEF2F7] border border-transparent text-slate-600 peer-checked:bg-[#19A7A0]/15 peer-checked:border-[#19A7A0] peer-checked:text-[#12345A] transition-all duration-200 active:scale-[0.98]">
+                                        <span class="w-4 h-4 rounded-full border border-slate-400 flex items-center justify-center shrink-0 transition-colors">
+                                            <span class="w-2 h-2 rounded-full bg-[#19A7A0] opacity-0 transition-opacity duration-200"></span>
                                         </span>
                                         <span class="text-xs font-medium">Terpenuhi</span>
                                     </div>
@@ -134,9 +141,9 @@
                                            data-nama-tugas="{{ $tugas->nama }}"
                                            {{ old('jawaban.' . $tugas->id) === 'kurang_bagus' ? 'checked' : '' }}
                                            class="peer sr-only">
-                                    <div class="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-[#EEF2F7] border border-transparent text-slate-600 peer-checked:bg-rose-50 peer-checked:border-rose-400 peer-checked:text-rose-700 transition">
-                                        <span class="w-4 h-4 rounded-full border border-slate-400 flex items-center justify-center shrink-0">
-                                            <span class="w-2 h-2 rounded-full bg-rose-500 opacity-0 transition-opacity"></span>
+                                    <div class="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-[#EEF2F7] border border-transparent text-slate-600 peer-checked:bg-rose-50 peer-checked:border-rose-400 peer-checked:text-rose-700 transition-all duration-200 active:scale-[0.98]">
+                                        <span class="w-4 h-4 rounded-full border border-slate-400 flex items-center justify-center shrink-0 transition-colors">
+                                            <span class="w-2 h-2 rounded-full bg-rose-500 opacity-0 transition-opacity duration-200"></span>
                                         </span>
                                         <span class="text-xs font-medium">Tidak</span>
                                     </div>
@@ -144,7 +151,7 @@
                             </div>
                         </div>
                     @empty
-                        <div class="bg-white rounded-2xl border border-slate-200 p-6 text-center text-xs text-slate-400">
+                        <div class="anim-fade-up bg-white rounded-2xl border border-slate-200 p-6 text-center text-xs text-slate-400">
                             Belum ada daftar pertanyaan pada template form ini.
                         </div>
                     @endforelse
@@ -152,15 +159,16 @@
             </div>
 
             <!-- DUA TOMBOL BAWAH (< Kembali & Simpan Checklist) -->
-            <div class="grid grid-cols-2 gap-3.5 pt-8 mt-auto">
-                <a href="{{ $isXray ? route('petugas.cek', $alat->id) : route('petugas.scan') }}" 
-                   class="py-3.5 rounded-full bg-gradient-to-r from-[#19A7A0] to-[#1D4E89] hover:opacity-95 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-md transition">
+            <div class="anim-fade-up grid grid-cols-2 gap-3.5 pt-8 mt-auto" style="animation-delay: 250ms;">
+                <a href="{{ $isXray ? route('petugas.cek', $alat->kodeTerenkripsi()) : route('petugas.scan') }}" 
+                   class="link-loading py-3.5 rounded-full bg-gradient-to-r from-[#19A7A0] to-[#1D4E89] hover:opacity-95 active:scale-[0.98] text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-md transition"
+                   data-loading-text="Kembali...">
                     <i class="fa-solid fa-chevron-left text-[11px]"></i>
                     <span>Kembali</span>
                 </a>
 
                 <button type="button" onclick="cekDanBukaPopUpCatatan()" 
-                    class="py-3.5 rounded-full bg-[#164278] hover:bg-[#12345A] text-white text-xs font-bold flex items-center justify-center shadow-md transition">
+                    class="py-3.5 rounded-full bg-[#164278] hover:bg-[#12345A] active:scale-[0.98] text-white text-xs font-bold flex items-center justify-center shadow-md transition">
                     Simpan Checklist
                 </button>
             </div>
@@ -168,8 +176,8 @@
     </div>
 
     <!-- POP-UP MODAL CATATAN -->
-    <div id="modalCatatan" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/25 p-6">
-        <div class="w-full max-w-[340px] rounded-[28px] p-6 shadow-[0_20px_50px_rgba(12,35,64,0.45)] relative overflow-hidden">
+    <div id="modalCatatan" onclick="if(event.target === this) tutupModalCatatan()" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/25 p-6 transition-opacity">
+        <div class="anim-modal-box w-full max-w-[340px] rounded-[28px] p-6 shadow-[0_20px_50px_rgba(12,35,64,0.45)] relative overflow-hidden">
             
             <!-- Latar Belakang Gradasi & Gelombang di Dalam Modal -->
             <div class="absolute inset-0 bg-gradient-to-b from-[#164B6E] via-[#133C63] to-[#0F2C4C] z-0"></div>
@@ -193,17 +201,18 @@
                 <!-- Kotak Textarea Putih -->
                 <textarea id="inputCatatanModal" rows="7" 
                     placeholder="Catatan : Opsional"
-                    class="w-full rounded-[20px] bg-[#F3F6FA] text-[#1F2937] text-xs leading-relaxed p-4 focus:outline-none focus:ring-2 focus:ring-[#19A7A0] placeholder-slate-400 resize-none shadow-inner"></textarea>
+                    class="w-full rounded-[20px] bg-[#F3F6FA] text-[#1F2937] text-xs leading-relaxed p-4 focus:outline-none focus:ring-2 focus:ring-[#19A7A0] placeholder-slate-400 resize-none shadow-inner transition"></textarea>
 
-                <!-- Tombol Batalkan & Kirim (Rata Kanan Sesuai Figma) -->
+                <!-- Tombol Batalkan & Kirim -->
                 <div class="flex items-center justify-end gap-2.5 mt-4">
                     <button type="button" onclick="tutupModalCatatan()" 
-                        class="px-5 py-2 rounded-lg bg-[#E5E9F0] hover:bg-white text-[#1F2937] text-xs font-semibold transition shadow-xs">
+                        class="px-5 py-2 rounded-lg bg-[#E5E9F0] hover:bg-white active:scale-95 text-[#1F2937] text-xs font-semibold transition shadow-xs">
                         Batalkan
                     </button>
                     <button type="button" id="btnKirimFinal" onclick="kirimFormSekarang()" 
-                        class="px-6 py-2 rounded-lg bg-gradient-to-r from-[#19A7A0] to-[#1D4E89] hover:opacity-95 text-white text-xs font-semibold transition shadow-md">
-                        Kirim
+                        class="px-6 py-2 rounded-lg bg-gradient-to-r from-[#19A7A0] to-[#1D4E89] hover:opacity-95 active:scale-95 text-white text-xs font-semibold transition shadow-md inline-flex items-center gap-1.5">
+                        <i class="fa-solid fa-plane-departure text-[11px]"></i>
+                        <span>Kirim</span>
                     </button>
                 </div>
             </div>
@@ -226,18 +235,14 @@
         const inputCatatanModal = document.getElementById('inputCatatanModal');
         const hiddenCatatan = document.getElementById('hiddenCatatan');
 
-        if (formChecklist) {
-            formChecklist.addEventListener('submit', function () {
-                const tombolSubmit = formChecklist.querySelector('button[type="submit"]');
-                if (tombolSubmit) {
-                    tombolSubmit.disabled = true;
-                    tombolSubmit.classList.add('opacity-70', 'cursor-not-allowed');
-                    tombolSubmit.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1.5"></i> Menyimpan...';
-                }
-            });
-        }
-
         function cekDanBukaPopUpCatatan() {
+            const radioKosong = formChecklist.querySelector('input[type="radio"]:invalid');
+            if (radioKosong) {
+                radioKosong.closest('.card-smooth')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                setTimeout(() => formChecklist.reportValidity(), 300);
+                return;
+            }
+
             // Pastikan semua radio wajib sudah dipilih dulu
             if (!formChecklist.reportValidity()) {
                 return;
@@ -247,13 +252,11 @@
             const poinTidakTerpenuhi = document.querySelectorAll('input[type="radio"][value="kurang_bagus"]:checked');
 
             if (poinTidakTerpenuhi.length > 0) {
-                // Otomatis isi daftar poin yang tidak terpenuhi, tetap bisa diedit user
                 const daftarTemuan = Array.from(poinTidakTerpenuhi).map(radio => {
                     return '- ' + radio.dataset.namaTugas + ' (Tidak Terpenuhi)';
                 });
                 inputCatatanModal.value = "Temuan:\n" + daftarTemuan.join("\n") + "\n";
             } else {
-                // Jika terpenuhi semua, kosongkan modal catatan (tetap bisa diisi manual)
                 inputCatatanModal.value = "";
             }
 
@@ -264,25 +267,35 @@
 
             setTimeout(() => {
                 inputCatatanModal.focus();
-                // Taruh kursor di baris paling bawah agar langsung siap diketik
                 inputCatatanModal.setSelectionRange(inputCatatanModal.value.length, inputCatatanModal.value.length);
             }, 100);
         }
 
         function tutupModalCatatan() {
             kontenUtama.classList.remove('blur-sm', 'pointer-events-none', 'select-none');
-            modalCatatan.classList.add('hidden');
-            modalCatatan.classList.remove('flex');
+            modalCatatan.classList.add('opacity-0');
+            setTimeout(() => {
+                modalCatatan.classList.add('hidden');
+                modalCatatan.classList.remove('flex', 'opacity-0');
+            }, 180);
         }
 
         function kirimFormSekarang() {
             const btn = document.getElementById('btnKirimFinal');
             btn.disabled = true;
-            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1"></i> Kirim';
+            btn.classList.add('opacity-70', 'cursor-not-allowed');
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1"></i> Mengirim...';
 
             hiddenCatatan.value = inputCatatanModal.value.trim();
+
+            if (typeof window.tampilkanLoading === 'function') {
+                window.tampilkanLoading('Menyimpan & membuat laporan PDF...');
+            }
+
             formChecklist.submit();
         }
     </script>
+
+    @include('partials.ui-animations')
 </body>
 </html>
