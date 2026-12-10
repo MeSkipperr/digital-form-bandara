@@ -71,7 +71,7 @@ Untuk setiap tahap: nama tahap, aktivitas, output, dan **hubungan dengan bagian 
 | Tahapan | Aktivitas Proyek | Output | Terkait bab |
 | --- | --- | --- | --- |
 | Identifikasi Kebutuhan | Diskusi dengan petugas bandara tentang alur form kertas; identifikasi masalah, aktor, jenis alat (X-Ray, ETD, HHMD, WTMD) dan poin uji | Daftar masalah, aktor, KF & KNF | BAB I, BAB II |
-| Perancangan Prototype | Membuat design system dan rancangan halaman admin & petugas di Figma; merancang flowmap, UML, ERD | Prototype Figma, diagram, rancangan database | BAB IV, BAB V |
+| Perancangan Prototype | Membuat design system dan rancangan halaman admin & petugas di Figma; merancang flowmap, use case, activity, sequence, class diagram (satu rantai per KF), dan ERD | Prototype Figma, diagram, rancangan database | BAB IV, BAB V |
 | Evaluasi Pengguna | Menunjukkan prototype ke petugas/admin; meninjau alur scan → isi form | Catatan masukan (mis. X-Ray perlu dua bagian, catatan bebas, riwayat petugas) | BAB V 5.3 |
 | Perbaikan | Merevisi rancangan berdasarkan masukan | Prototype revisi | BAB V 5.3 |
 | Implementasi | Membangun sistem dengan Laravel 13, Blade, Tailwind CSS 4; modul admin dan petugas dikerjakan paralel di cabang terpisah; integrasi DomPDF dan Google Drive | Aplikasi web yang dapat dijalankan | BAB V 5.2, BAB VII |
@@ -79,8 +79,9 @@ Untuk setiap tahap: nama tahap, aktivitas, output, dan **hubungan dengan bagian 
 
 Contoh paragraf per tahap:
 > Pada tahap identifikasi kebutuhan, kelompok berdiskusi dengan petugas bandara mengenai proses pemeriksaan harian
-> yang masih menggunakan formulir kertas. Hasilnya berupa enam permasalahan utama dan dua peran pengguna, yaitu admin
-> dan petugas, yang menjadi dasar penyusunan kebutuhan fungsional dan nonfungsional pada BAB II.
+> yang masih menggunakan formulir kertas. Hasilnya berupa enam permasalahan utama, dua peran pengguna (admin dan
+> petugas), serta dua aktor sistem (Penjadwal Sistem dan Google Drive), yang menjadi dasar penyusunan 12 kebutuhan
+> fungsional dan 13 kebutuhan nonfungsional pada BAB II.
 
 ### Bukti yang bisa dilampirkan
 - Screenshot frame Figma (design system dan halaman).

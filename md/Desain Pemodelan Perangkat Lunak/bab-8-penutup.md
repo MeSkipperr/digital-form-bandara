@@ -11,15 +11,15 @@ Sistem yang dirancang, masalah yang diselesaikan, hasil utama perancangan, kesia
 ### Draf isi
 > Berdasarkan hasil analisis dan perancangan, telah dihasilkan rancangan Sistem Informasi Monitoring Peralatan
 > Keamanan Penerbangan berbasis web untuk menggantikan pencatatan pemeriksaan harian alat X-Ray, ETD, HHMD, dan WTMD
-> yang sebelumnya menggunakan formulir kertas. Rancangan meliputi tujuh belas kebutuhan fungsional dan tiga belas
-> kebutuhan nonfungsional, pemodelan proses dan sistem (flowmap, use case, activity, sequence, dan class diagram),
+> yang sebelumnya menggunakan formulir kertas. Rancangan meliputi dua belas kebutuhan fungsional dan tiga belas
+> kebutuhan nonfungsional, pemodelan proses dan sistem (flowmap, serta use case, activity, sequence, dan class diagram yang saling terhubung untuk setiap kebutuhan fungsional),
 > rancangan basis data tujuh tabel, arsitektur monolitik MVC berbasis Laravel, serta rancangan antarmuka untuk admin
 > dan petugas. Sistem memungkinkan petugas mencatat pemeriksaan melalui pemindaian kode QR dan checklist digital,
 > membuat daftar pemeriksaan harian secara otomatis, memperbarui status kelayakan alat, mengarsipkan hasil dalam
 > bentuk PDF di Google Drive, dan menyajikan riwayat serta dasbor bagi admin. Rancangan tersebut telah diwujudkan
 > dalam aplikasi dan dapat menjadi dasar penyempurnaan pada tahap berikutnya.
 
-Sesuaikan angka (17 KF, 13 KNF, 7 tabel) dengan versi akhir BAB II dan BAB V.
+Angka (12 KF, 13 KNF, 7 tabel, 12 use case, 12 activity, 12 sequence) sudah sesuai BAB II, IV, dan V; sesuaikan lagi bila ada perubahan.
 
 ## 8.2 Saran/Pengembangan Selanjutnya
 
@@ -34,4 +34,5 @@ Gambaran tahap setelah perancangan: `Implementasi → Pengujian → Evaluasi →
 5. Menambahkan unggah foto bukti per pemeriksaan.
 6. Menyelaraskan zona waktu aplikasi ke WITA dan membuat pembuatan daftar harian idempoten.
 7. Menyediakan input ID alat manual bila kamera tidak dapat digunakan.
-8. Menambah pengujian otomatis untuk alur petugas (login, scan, simpan checklist).
+8. Menambah pengujian otomatis untuk alur petugas (login, scan, simpan checklist) dan KF-09 (PDF & Google Drive).
+9. Menyesuaikan pesan sukses agar mencerminkan hasil unggah Google Drive yang sebenarnya.

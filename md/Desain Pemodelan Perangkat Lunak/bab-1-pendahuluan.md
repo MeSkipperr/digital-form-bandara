@@ -89,12 +89,12 @@ Pemetaan masalah → tujuan → fitur (diturunkan dari `md/laporan/tujuan.md`, d
 
 | No | Masalah | Tujuan | Fitur yang mewujudkan |
 | --- | --- | --- | --- |
-| 1 | Pencatatan manual rawan salah & tidak lengkap | Mempermudah pencatatan pemeriksaan secara digital dan tervalidasi | Scan QR, checklist wajib diisi semua, QR alat |
-| 2 | Format data tidak seragam | Menyeragamkan format pemeriksaan per jenis alat | Kategori alat, template form & tugas, pasang form ke alat, pilih bagian X-Ray |
-| 3 | Info kondisi alat lambat | Menyediakan status & riwayat setiap alat secara langsung | Kelola alat, status otomatis, riwayat |
-| 4 | Pemeriksaan terlewat tidak terpantau | Membantu memantau pemeriksaan yang belum dikerjakan dan temuan kerusakan | Tugas harian otomatis (`tertunda`), status `perlu_perbaikan`, dasbor |
-| 5 | Laporan admin lambat | Menyediakan ringkasan kondisi alat dalam satu tampilan | Dasbor (7/30 hari) |
-| 6 | Arsip hilang, pemeriksa tidak jelas | Menjaga keutuhan dan ketertelusuran data pemeriksaan | Login per akun, nonaktif bukan hapus, riwayat hanya-baca, **PDF + Google Drive** |
+| 1 | Pencatatan manual rawan salah & tidak lengkap | Mempermudah pencatatan pemeriksaan secara digital dan tervalidasi | Scan QR & checklist wajib diisi semua (KF-08), QR alat (KF-04) |
+| 2 | Format data tidak seragam | Menyeragamkan format pemeriksaan per jenis alat | Kategori alat (KF-03), template form & tugas (KF-05), pasang form ke alat (KF-06), pilih bagian X-Ray (KF-08) |
+| 3 | Info kondisi alat lambat | Menyediakan status & riwayat setiap alat secara langsung | Kelola alat (KF-04), status otomatis (KF-08), riwayat (KF-10, KF-11) |
+| 4 | Pemeriksaan terlewat tidak terpantau | Membantu memantau pemeriksaan yang belum dikerjakan dan temuan kerusakan | Tugas harian otomatis `tertunda` (KF-07), status `perlu_perbaikan` (KF-08), dasbor (KF-12) |
+| 5 | Laporan admin lambat | Menyediakan ringkasan kondisi alat dalam satu tampilan | Dasbor 7/30 hari (KF-12) |
+| 6 | Arsip hilang, pemeriksa tidak jelas | Menjaga keutuhan dan ketertelusuran data pemeriksaan | Login per akun (KF-01), nonaktif bukan hapus (KF-02), riwayat hanya-baca (KF-10, KF-11), **PDF + Google Drive** (KF-09) |
 
 #### Draf isi
 
@@ -125,23 +125,20 @@ Activity, Sequence, Class Diagram, database, dan UI.
 
 **Proses yang ditangani**
 
-| Sisi | Proses | Rute/kode |
-| --- | --- | --- |
-| Semua | Login, logout | `LoginController` |
-| Admin | Kelola pengguna (tambah, ubah, nonaktifkan, reset kata sandi, cari) | `admin/pengguna` |
-| Admin | Kelola kategori alat (tambah, ubah, hapus dengan pemindahan) | `admin/kategori-alat` |
-| Admin | Kelola alat (tambah, lihat detail, ubah, hapus, cari, filter kategori & status) | `admin/alat` |
-| Admin | Unduh QR alat (JPG) | komponen `qr-code` |
-| Admin | Kelola template form (+ gambar panduan) dan tugas/poin uji | `admin/form`, `admin/form/{id}/tugas` |
-| Admin | Pasang dan lepas form pada alat (harus sekategori) | `admin/alat/{alat}/form` |
-| Admin | Lihat riwayat pengecekan (cari, filter kategori & status, detail) | `admin/riwayat` |
-| Admin | Lihat dasbor (status alat, form per hari 7/30 hari, progres hari ini, pengguna aktif) | `admin/dasbor` |
-| Petugas | Beranda: riwayat pemeriksaan milik sendiri (hari ini / semua) | `petugas/beranda` |
-| Petugas | Scan QR alat | `petugas/scan`, `petugas/cek/{kode}` |
-| Petugas | Pilih bagian X-Ray (atas-bawah / samping) | `petugas/cek/{kode}` |
-| Petugas | Isi checklist + catatan, simpan, status alat diperbarui | `petugas/form/{formAlat}` |
-| Sistem | Buat PDF hasil, simpan lokal, unggah ke Google Drive | `simpanForm`, `GoogleDriveService` |
-| Sistem (penjadwal) | Buat riwayat `tertunda` untuk setiap form terpasang setiap 00.00 WITA | `riwayat-pengecekan:generate` |
+| Sisi / aktor | Proses | KF | Rute/kode |
+| --- | --- | --- | --- |
+| Admin, Petugas | Login, logout | KF-01 | `LoginController` |
+| Admin | Kelola pengguna (tambah, ubah, nonaktifkan, reset kata sandi, cari) | KF-02 | `admin/pengguna`, `PenggunaController` |
+| Admin | Kelola kategori alat (tambah, ubah, hapus dengan pemindahan) | KF-03 | `admin/kategori-alat`, `KategoriAlatController` |
+| Admin | Kelola alat (tambah, lihat detail, ubah, hapus, cari, filter kategori & status) dan unduh QR alat (JPG) | KF-04 | `admin/alat`, `AlatController`, komponen `qr-code` |
+| Admin | Kelola template form (+ gambar panduan) dan tugas/poin uji | KF-05 | `admin/form`, `admin/form/{id}/tugas`, `TemplateFormController`, `TugasController` |
+| Admin | Pasang dan lepas form pada alat (harus sekategori) | KF-06 | `admin/alat/{alat}/form`, `FormAlatController` |
+| Penjadwal Sistem | Buat riwayat `tertunda` untuk setiap form terpasang setiap 00.00 WITA | KF-07 | `riwayat-pengecekan:generate`, `GenerateRiwayatPengecekanHarian` |
+| Petugas | Scan QR alat, pilih bagian X-Ray (atas-bawah / samping), isi checklist + catatan, simpan, status alat diperbarui | KF-08 | `petugas/scan`, `petugas/cek/{kode}`, `petugas/form/{formAlat}`, `PetugasController` |
+| Google Drive (dipicu dari KF-08) | Buat PDF hasil, simpan di server, unggah ke Google Drive | KF-09 | `PetugasController::simpanForm`, `GoogleDriveService` |
+| Petugas | Beranda: riwayat pemeriksaan milik sendiri (hari ini / semua) | KF-10 | `petugas/beranda`, `PetugasController::beranda` |
+| Admin | Lihat riwayat pengecekan (cari, filter kategori & status, detail) | KF-11 | `admin/riwayat`, `RiwayatPengecekanController` |
+| Admin | Lihat dasbor (status alat, form per hari 7/30 hari, progres hari ini, pengguna aktif) | KF-12 | `admin/dasbor`, `DasborController` |
 
 **Data yang dikelola**: kategori alat, alat, template form, tugas (poin uji), form alat (pemasangan), pengguna, riwayat pengecekan, file gambar panduan, file PDF hasil.
 
@@ -192,26 +189,29 @@ Harus **konsisten dengan aktor di Use Case Diagram (BAB IV)**.
 ### Konteks dari sistem ini
 
 Peran pengguna di database: kolom `pengguna.peran` = `admin` | `petugas`. Ada juga dua pihak non-manusia yang
-berinteraksi dengan sistem: penjadwal (job harian) dan Google Drive.
+berinteraksi dengan sistem: penjadwal (job harian) dan Google Drive. **Keempat aktor ini dipakai dengan nama yang sama
+di seluruh laporan**: kolom Aktor di BAB II (2.1), Use Case Diagram dan Use Case Description (BAB IV 4.2–4.3), swimlane
+flowmap dan activity diagram (4.1, 4.4), serta lifeline sequence diagram (4.5).
 
 ### Draf isi
 
-| No | Pengguna/Aktor | Deskripsi | Aktivitas Utama |
-| --- | --- | --- | --- |
-| 1 | Admin | Pengelola sistem dan pemantau kondisi peralatan | Mengelola pengguna, kategori alat, alat, QR, template form & tugas, pemasangan form; melihat riwayat dan dasbor |
-| 2 | Petugas | Petugas keamanan yang melakukan pemeriksaan harian alat di lapangan menggunakan HP | Login, memindai QR alat, memilih bagian X-Ray, mengisi checklist dan catatan, melihat riwayat pemeriksaan sendiri |
-| 3 | Penjadwal Sistem (aktor waktu) | Proses otomatis Laravel Scheduler | Membuat daftar pemeriksaan harian berstatus `tertunda` setiap 00.00 WITA |
-| 4 | Google Drive (sistem eksternal) | Layanan penyimpanan dokumen | Menerima unggahan PDF hasil pemeriksaan |
+| No | Pengguna/Aktor | Jenis | Deskripsi | Aktivitas Utama | KF |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Admin | Aktor utama (manusia) | Pengelola sistem dan pemantau kondisi peralatan | Mengelola pengguna, kategori alat, alat, QR, template form & tugas, pemasangan form; melihat riwayat dan dasbor | KF-01 – KF-06, KF-11, KF-12 |
+| 2 | Petugas | Aktor utama (manusia) | Petugas keamanan yang melakukan pemeriksaan harian alat di lapangan menggunakan HP | Login, memindai QR alat, memilih bagian X-Ray, mengisi checklist dan catatan, melihat riwayat pemeriksaan sendiri | KF-01, KF-08, KF-10 |
+| 3 | Penjadwal Sistem | Aktor waktu (pemicu otomatis) | Proses otomatis Laravel Scheduler | Membuat daftar pemeriksaan harian berstatus `tertunda` setiap 00.00 WITA | KF-07 |
+| 4 | Google Drive | Aktor sekunder (sistem eksternal) | Layanan penyimpanan dokumen | Menerima unggahan PDF hasil pemeriksaan yang dikirim sistem setelah petugas menyimpan checklist | KF-09 |
 
 Penjelasan singkat:
 
 - **Admin** berinteraksi melalui panel web (desktop). Admin menyiapkan semua data yang dibutuhkan petugas (alat, QR, form) dan memantau hasil.
 - **Petugas** berinteraksi melalui HP. Petugas tidak mengelola master data; ia hanya mencatat hasil pemeriksaan, dan identitasnya tercatat otomatis dari akun.
-- **Penjadwal** tidak punya antarmuka; ia memicu pembuatan tugas harian sehingga pemeriksaan yang belum dikerjakan terlihat.
-- **Google Drive** adalah sistem eksternal penerima arsip PDF.
+- **Penjadwal Sistem** tidak punya antarmuka; ia memicu pembuatan tugas harian sehingga pemeriksaan yang belum dikerjakan terlihat.
+- **Google Drive** adalah sistem eksternal penerima arsip PDF. Ia tidak memulai interaksi sendiri: sistem mengunggah
+PDF ke Google Drive (KF-09) setiap kali petugas menyimpan checklist (KF-08).
 
 ### Catatan
 
-- Aktor 3 dan 4 boleh tidak dimasukkan ke tabel jika dosen hanya meminta aktor manusia. Namun **jika dimasukkan di sini,
-wajib muncul juga di Use Case Diagram** (Penjadwal sebagai aktor waktu, Google Drive sebagai aktor sekunder).
-Pilih satu sikap dan konsisten.
+- Keempat aktor sudah dipakai konsisten di BAB II dan BAB IV. Bila dosen hanya meminta aktor manusia, hapus aktor
+3 dan 4 **dari semua tempat sekaligus** (1.3, kolom Aktor 2.1, Use Case Diagram 4.2, swimlane 4.1/4.4, lifeline 4.5), jangan hanya
+dari satu bab.

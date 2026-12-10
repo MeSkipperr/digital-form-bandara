@@ -83,6 +83,19 @@ Penjelasan relasi yang perlu ditulis:
 | Form Alat – Riwayat Pengecekan | 1 : N | Satu pemasangan menghasilkan satu riwayat per hari |
 | Pengguna – Riwayat Pengecekan | 1 : N (opsional) | Satu petugas mengisi banyak riwayat; riwayat `tertunda` belum punya pengisi |
 
+Keterkaitan dengan Class Diagram (Gambar 4.28) dan KF — satu entitas ERD = satu class model = satu tabel, dengan nama
+atribut/kolom yang sama:
+
+| Entitas ERD / tabel | Class (`app/Models`) | Dipakai oleh KF |
+| --- | --- | --- |
+| `pengguna` | `Pengguna` | KF-01, KF-02, KF-08, KF-10, KF-12 |
+| `kategori_alat` | `KategoriAlat` | KF-03, KF-04, KF-05, KF-11 |
+| `alat` | `Alat` | KF-04, KF-06, KF-08, KF-11, KF-12 |
+| `template_form` | `TemplateForm` | KF-05, KF-06, KF-08, KF-09 |
+| `tugas` | `Tugas` | KF-05, KF-08 |
+| `form_alat` | `FormAlat` | KF-04, KF-05, KF-06, KF-07, KF-08 |
+| `riwayat_pengecekan` | `RiwayatPengecekan` | KF-07, KF-08, KF-09, KF-10, KF-11, KF-12 |
+
 ---
 
 ### 5.1.1 Rancangan Basis Data
@@ -153,8 +166,9 @@ Per tabel: nama tabel, field, tipe data, PK/FK, keterangan.
 | dicek_pada | TIMESTAMP NULL | | Waktu diisi |
 
 #### Catatan
-- Jawaban per poin uji **tidak** disimpan di database (hanya status gabungan + catatan); detail per poin ada di PDF.
-  Jelaskan ini sebagai keputusan desain atau masukkan ke saran.
+- Jawaban per poin uji **tidak** disimpan di database (hanya status gabungan + catatan); detail per poin ada di PDF
+  (KF-09). Jelaskan ini sebagai keputusan desain atau masukkan ke saran.
+- Kolom `dibuat_pada` pada `alat` dan `pengguna` terisi otomatis oleh basis data (`useCurrent`).
 - Tabel bawaan Laravel (`sessions`, `cache`, `jobs`, `users`) tidak perlu dimasukkan ke ERD kecuali diminta.
 
 ---
@@ -168,8 +182,11 @@ Jenis arsitektur, komponen utama, hubungan antarkomponen, teknologi, alur komuni
 - **Monolitik berbasis web dengan pola MVC (Laravel)**, *server-side rendering* memakai Blade. Tidak ada API/SPA terpisah.
 - Komponen pendukung: Laravel Scheduler (job harian), DomPDF (PDF), Google Drive API (arsip), bacon-qr-code (QR),
   html5-qrcode (pemindai kamera di browser), penyimpanan file `storage/app/public`.
+- Komponen di diagram sama dengan class di Gambar 4.29: Controller (`LoginController`, `Admin\*Controller`,
+  `PetugasController`), `GenerateRiwayatPengecekanHarian`, `GoogleDriveService`, dan Model di Gambar 4.28. Aktor
+  Penjadwal Sistem dan Google Drive pada diagram ini sama dengan 1.3.
 
-### Draf diagram
+### Draf diagram (Gambar 5.2)
 ```mermaid
 flowchart LR
   subgraph Klien
@@ -177,12 +194,13 @@ flowchart LR
     PC[PC Admin<br/>browser]
   end
   subgraph Server["Server Aplikasi (Laravel 13, PHP 8.3+)"]
-    R[Routes + Middleware auth]
-    C[Controller<br/>Admin*, Petugas, Login]
+    R[Routes<br/>middleware auth pada rute petugas]
+    C[Controller<br/>LoginController, Admin*, PetugasController]
     V[View Blade<br/>Tailwind CSS]
     M[Model Eloquent]
     SV[Service<br/>GoogleDriveService, DomPDF, QR]
-    SCH[Scheduler<br/>riwayat-pengecekan:generate]
+    SCH[Penjadwal Sistem<br/>Laravel Scheduler]
+    CMD[GenerateRiwayatPengecekanHarian<br/>riwayat-pengecekan:generate]
     FS[(Storage<br/>gambar panduan, PDF)]
   end
   DB[(Database<br/>SQLite / MySQL)]
@@ -195,7 +213,7 @@ flowchart LR
   C --> SV
   SV --> FS
   SV -- Drive API --> GD
-  SCH --> M
+  SCH -- 00.00 WITA --> CMD --> M
   V -- HTML --> HP
   V -- HTML --> PC
 ```
@@ -233,13 +251,13 @@ Tabel teknologi:
 
 ### Yang diminta format
 Tampilan utama, navigasi, halaman per fungsi, prototype, penjelasan tiap halaman. Beri nomor gambar
-(mis. *Gambar 5.1 Rancangan Halaman Login*). Boleh memakai hasil MK IMK.
+(mis. *Gambar 5.5 Rancangan Halaman Login*). Boleh memakai hasil MK IMK.
 
 ### Konteks
 - Design system ada di `md/design.md` (Figma "00-design-system": navy `#1D4E89` + teal `#19A7A0`, font Inter, radius 12, grid 8px).
 - Admin = panel web dengan sidebar; Petugas = tampilan mobile.
 
-### 5.3.1 Struktur/Navigasi Sistem
+### 5.3.1 Struktur/Navigasi Sistem (Gambar 5.3 Admin, Gambar 5.4 Petugas)
 
 ```text
 Login
@@ -264,20 +282,24 @@ Untuk setiap halaman, tempel screenshot Figma/aplikasi dan isi tabel berikut.
 
 | Gambar | Halaman | Pengguna | Tujuan | Komponen & fungsi tombol | KF |
 | --- | --- | --- | --- | --- | --- |
-| 5.1 | Login | Semua | Masuk sesuai peran | Input username, kata sandi, ingat saya, tombol Masuk | KF-01 |
-| 5.2 | Dasbor | Admin | Ringkasan kondisi | Donat status alat, grafik form per hari (7/30 hari), donat progres hari ini, daftar pengguna aktif | KF-17 |
-| 5.3 | Daftar Alat | Admin | Mengelola alat | Pencarian, filter kategori & status, tabel, tombol Tambah, menu aksi (detail, ubah, hapus), pagination | KF-05 |
-| 5.4 | Detail Alat | Admin | Melihat info & QR | Info alat, QR + tombol unduh JPG, daftar form terpasang | KF-05, KF-06 |
-| 5.5 | Form pada Alat | Admin | Memasang/melepas form | Daftar form terpasang, pilihan template sekategori, tombol Pasang/Lepas | KF-09 |
-| 5.6 | Template Form | Admin | Mengelola template | Tabel template, modal tambah/ubah + unggah gambar, kelola kategori inline | KF-07, KF-04 |
-| 5.7 | Tugas Form | Admin | Mengelola poin uji | Daftar tugas, tambah/ubah/hapus | KF-08 |
-| 5.8 | Pengguna | Admin | Mengelola akun | Pencarian, tabel, modal tambah/ubah, toggle aktif | KF-03 |
-| 5.9 | Riwayat | Admin | Menelusuri hasil | Pencarian, filter kategori & status, badge status, modal detail | KF-16 |
-| 5.10 | Beranda Petugas | Petugas | Melihat riwayat sendiri | Filter Hari ini/Semua, kartu riwayat, detail catatan, tombol Scan | KF-15 |
-| 5.11 | Scan QR | Petugas | Membaca QR | Tampilan kamera, pesan galat bila alat tidak ditemukan | KF-11 |
-| 5.12 | Pilih Bagian X-Ray | Petugas | Memilih bagian | Kartu Atas-Bawah & Samping dengan badge "Selesai" | KF-12 |
-| 5.13 | Form Pengecekan | Petugas | Mengisi checklist | Gambar panduan (zoom), daftar poin dengan tombol Terpenuhi/Tidak, popup catatan, tombol Simpan | KF-13 |
-| 5.14 | Dokumen PDF Hasil | (output) | Arsip hasil | Kode laporan, data alat, petugas, waktu, tabel jawaban, catatan, gambar panduan | KF-14 |
+| 5.5 | Login | Admin, Petugas | Masuk sesuai peran | Input username, kata sandi, ingat saya, tombol Masuk; tombol Keluar di menu | KF-01 |
+| 5.6 | Dasbor | Admin | Ringkasan kondisi | Donat status alat, grafik form per hari (7/30 hari), donat progres hari ini, daftar pengguna aktif | KF-12 |
+| 5.7 | Daftar Alat | Admin | Mengelola alat | Pencarian, filter kategori & status, tabel, tombol Tambah, menu aksi (detail, ubah, hapus), pagination, modal Kelola Kategori | KF-04, KF-03 |
+| 5.8 | Detail Alat | Admin | Melihat info & QR | Info alat, QR + tombol unduh JPG, daftar form terpasang | KF-04 |
+| 5.9 | Form pada Alat (dan daftar tugas form terpasang) | Admin | Memasang/melepas form | Daftar form terpasang, pilihan template sekategori, tombol Pasang/Lepas, daftar poin uji (hanya baca) | KF-06 |
+| 5.10 | Template Form | Admin | Mengelola template | Tabel template, filter kategori, modal tambah/ubah + unggah gambar, modal Kelola Kategori | KF-05, KF-03 |
+| 5.11 | Tugas Form | Admin | Mengelola poin uji | Daftar tugas, tambah/ubah/hapus | KF-05 |
+| 5.12 | Pengguna | Admin | Mengelola akun | Pencarian, tabel, modal tambah/ubah, toggle aktif | KF-02 |
+| 5.13 | Riwayat | Admin | Menelusuri hasil | Pencarian, filter kategori & status, badge status, modal detail | KF-11 |
+| 5.14 | Beranda Petugas | Petugas | Melihat riwayat sendiri | Filter Hari ini/Semua, kartu riwayat, detail catatan, tombol Scan | KF-10 |
+| 5.15 | Scan QR | Petugas | Membaca QR | Tampilan kamera, pesan galat bila alat tidak ditemukan | KF-08 |
+| 5.16 | Pilih Form X-Ray | Petugas | Memilih form | Kartu Atas-Bawah & Samping dengan badge "Selesai" | KF-08 |
+| 5.17 | Form Pengecekan | Petugas | Mengisi checklist | Gambar panduan (zoom), daftar poin dengan tombol Terpenuhi/Tidak, popup catatan, tombol Simpan | KF-08 |
+| 5.18 | Dokumen PDF Hasil | (keluaran sistem) | Arsip hasil di server dan Google Drive | Kode laporan, data alat, petugas, waktu, tabel jawaban, catatan, gambar panduan | KF-09 |
+
+Nomor gambar halaman dimulai dari 5.5 karena Gambar 5.1–5.4 dipakai ERD, arsitektur, dan dua struktur navigasi
+(5.3 Admin, 5.4 Petugas). Setiap halaman terkait minimal satu KF, dan setiap KF punya halaman: KF-07 tidak punya halaman
+karena dijalankan Penjadwal Sistem tanpa antarmuka (hasilnya terlihat di Dasbor dan Beranda).
 
 ### 5.3.3 Prototype
 Isi minimal: link prototype (Figma), screenshot, alur navigasi, penjelasan interaksi.
