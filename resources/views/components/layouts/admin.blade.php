@@ -74,14 +74,17 @@
                         <span class="truncate text-[13px] font-bold leading-4 text-white">Admin Utama</span>
                         <span class="truncate text-xs leading-[15px] text-sidebar-muted">{{ '@admin' }}</span>
                     </div>
-                    <button
-                        type="button"
-                        class="flex size-8 shrink-0 items-center justify-center rounded-lg border border-sidebar-line text-sidebar-icon transition-colors hover:bg-white/10 hover:text-white"
-                        aria-label="Keluar"
-                        title="Keluar"
-                    >
-                        <x-icon name="keluar" class="size-4" />
-                    </button>
+                    <form action="{{ route('logout') }}" method="POST">
+                        @csrf
+                        <button
+                            type="submit"
+                            class="flex size-8 shrink-0 items-center justify-center rounded-lg border border-sidebar-line text-sidebar-icon transition-colors hover:bg-white/10 hover:text-white"
+                            aria-label="Keluar"
+                            title="Keluar"
+                        >
+                            <x-icon name="keluar" class="size-4" />
+                        </button>
+                    </form>
                 </div>
             </aside>
 
