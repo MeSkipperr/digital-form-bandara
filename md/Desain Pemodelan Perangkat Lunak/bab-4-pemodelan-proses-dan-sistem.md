@@ -1,54 +1,12 @@
-# BAB IV — Pemodelan Proses dan Sistem (Analisis Konteks)
+# BAB IV PEMODELAN PROSES DAN SISTEM
 
-> BAB IV **bukan kumpulan diagram terpisah**. Semua model berasal dari KF di BAB II dan saling konsisten. Setiap KF
-> punya satu rantai yang sama, dengan nomor yang sama di setiap model:
->
-> `KF-xx → UC-xx → Use Case Description → AD-xx → SD-xx → Class terkait`
->
-> Contoh: `KF-08 Melakukan Pemeriksaan Alat → UC-08 → AD-08 → SD-08 → PetugasController, Alat, FormAlat, TemplateForm, Tugas, RiwayatPengecekan`.
-> Tidak ada diagram yang berdiri sendiri: setiap gambar di bab ini terdaftar di tabel keterlacakan (4.7).
->
-> Target akhir: *Requirement → Process → Interaction → Behavior → Structure*, yang menjadi dasar database, arsitektur,
-> dan UI/UX di BAB V.
-
-| Bagian | Pertanyaan |
-| --- | --- |
-| 4.1 Flowmap/Flowchart | Bagaimana alur proses sistem (lama dan baru)? |
-| 4.2 Use Case Diagram | Siapa melakukan apa pada sistem? |
-| 4.3 Use Case Description | Bagaimana suatu fungsi dijalankan? |
-| 4.4 Activity Diagram | Bagaimana urutan aktivitas suatu proses? |
-| 4.5 Sequence Diagram | Bagaimana komunikasi antaraktor/objek berlangsung? |
-| 4.6 Class Diagram | Struktur class apa yang membangun sistem? |
-| 4.7 Keterlacakan | Apakah semua model saling terhubung? |
-
-Rubrik: UTS Flowmap 10%, Use Case & Description 15%, Activity & Sequence 10%, Class Diagram 15%; Tugas Pemodelan 20%.
-
-**Aktor (sama dengan 1.3 dan 2.1):** Admin, Petugas, Penjadwal Sistem (aktor waktu), Google Drive (aktor sekunder / sistem eksternal).
-
-**Aturan penamaan yang dipakai di seluruh bab ini**
-
-- Nama KF = nama use case = judul activity diagram = judul sequence diagram (mis. "Melakukan Pemeriksaan Alat").
-- Nomor sama: KF-08 → UC-08 → AD-08 → SD-08.
-- Lifeline sequence memakai nama class asli di `app/` (mis. `PetugasController`, `RiwayatPengecekan`), dan nama method
-  memakai nama method asli di kode.
-- Atribut class memakai nama kolom basis data (mis. `dicek_pada`, `id_form_alat`).
-
-> **Tentang kode diagram di file ini.** Semua diagram ditulis sebagai **Mermaid**. Render di
-> [mermaid.live](https://mermaid.live), lalu ekspor sebagai gambar (PNG/SVG) dan masukkan ke laporan sebagai gambar
-> bernomor (Gambar 4.x). Jenis Mermaid yang dipakai: `flowchart` (flowmap, use case diagram, activity diagram),
-> `sequenceDiagram`, dan `classDiagram`. Mermaid tidak punya diagram use case dan activity bawaan, sehingga
-> keduanya digambar dengan `flowchart`: swimlane = `subgraph`, awal/akhir = oval, keputusan = belah ketupat.
-
----
+Bab ini menyajikan model proses dan sistem yang diturunkan dari kebutuhan fungsional pada BAB II. Setiap kebutuhan fungsional memiliki satu rantai model dengan nomor yang sama, yaitu KF-xx, UC-xx, use case description, AD-xx, SD-xx, dan class terkait (contoh: KF-08, UC-08, AD-08, SD-08, serta PetugasController, Alat, FormAlat, TemplateForm, Tugas, dan RiwayatPengecekan). Nama kebutuhan fungsional, nama use case, judul activity diagram, dan judul sequence diagram dibuat sama, dan aktor yang dipakai sama dengan BAB I, yaitu Admin, Petugas, Penjadwal Sistem, dan Google Drive. Keterlacakan seluruh model diringkas pada subbab 4.7.
 
 ## 4.1 System Flowchart/Flowmap
 
-### Yang diminta format
-Wajib dua flowmap: **sistem berjalan (as-is)** dan **sistem baru (to-be)**, sehingga terlihat kelemahan sistem lama
-dan urgensi sistem baru. Simbol jelas, beri penjelasan singkat setelah gambar, fokus proses utama.
+### 4.1.1 Flowmap Sistem Berjalan (As-Is)
 
-### 4.1.1 Flowmap Sistem Berjalan (As-Is) — Gambar 4.1
-Swimlane: **Petugas**, **Admin/Atasan**.
+[Gambar 4.1 Flowmap Sistem Berjalan — sisipkan diagram]
 
 ```mermaid
 flowchart TB
@@ -71,12 +29,11 @@ flowchart TB
   end
 ```
 
-Kelemahan yang perlu dijelaskan setelah gambar: salah tulis ID/poin uji, form tidak lengkap tidak ditegur, alat yang
-tidak diperiksa tidak meninggalkan jejak, temuan kerusakan terlambat diketahui, penelusuran lambat, arsip bisa hilang.
+Pada sistem berjalan, petugas mengambil formulir kertas kosong, mendatangi alat dan melakukan uji, lalu menulis ID alat, mencentang poin uji, menulis temuan, dan memarafi formulir. Bila ada kerusakan, petugas melaporkannya secara lisan atau menuliskannya pada kertas, kemudian menyerahkan formulir kepada admin/atasan yang mengarsipkannya. Ketika diperlukan laporan atau riwayat alat, admin mencari pada tumpukan arsip dan merekapnya secara manual. Kelemahan alur ini adalah salah tulis ID alat atau poin uji, formulir yang tidak lengkap tidak langsung ditegur, alat yang tidak diperiksa tidak meninggalkan jejak, temuan kerusakan terlambat diketahui, penelusuran lambat dengan format laporan yang tidak seragam, serta arsip kertas yang dapat hilang.
 
-### 4.1.2 Flowmap Sistem Usulan (To-Be) — Gambar 4.2
-Swimlane (sama dengan aktor 1.3): **Admin**, **Penjadwal Sistem**, **Sistem**, **Petugas**, **Google Drive**.
-Setiap kotak diberi kode KF agar terhubung ke BAB II.
+### 4.1.2 Flowmap Sistem Usulan (To-Be)
+
+[Gambar 4.2 Flowmap Sistem Usulan — sisipkan diagram]
 
 ```mermaid
 flowchart TB
@@ -121,20 +78,11 @@ flowchart TB
   S7 --> A5
 ```
 
-Penjelasan singkat yang perlu ditulis: identitas alat dibaca dari QR, semua poin wajib, pemeriksaan yang belum
-dikerjakan terlihat sebagai `tertunda` karena dibuat penjadwal setiap 00.00 WITA, status alat langsung diperbarui,
-arsip berupa PDF yang dikirim ke Google Drive, admin melihat ringkasan tanpa rekap manual.
+Pada sistem usulan, admin menyiapkan data pengguna, kategori, template form dan poin uji, menambahkan alat, memasang form yang sekategori, serta mengunduh dan mencetak QR untuk ditempel pada alat (KF-02 sampai KF-06). Penjadwal Sistem menjalankan perintah riwayat-pengecekan:generate pukul 00.00 WITA untuk membuat riwayat berstatus tertunda bagi setiap form terpasang (KF-07). Petugas login, memindai QR alat, memilih bagian (untuk alat X-Ray), dan mengisi checklist Terpenuhi/Tidak beserta catatan (KF-01, KF-08). Sistem memeriksa bahwa alat ditemukan dan memiliki form serta seluruh poin terjawab; setelah itu sistem menyimpan riwayat, memperbarui status alat, membuat PDF hasil, dan mengunggahnya ke Google Drive (KF-09). Petugas dapat melihat riwayat pemeriksaannya sendiri (KF-10), sedangkan admin memantau dasbor dan riwayat tanpa rekap manual (KF-11, KF-12). Dibandingkan sistem berjalan, identitas alat dibaca dari QR, semua poin wajib diisi, pemeriksaan yang belum dikerjakan terlihat sebagai tertunda, status alat diperbarui langsung, dan arsip berupa PDF di Google Drive.
 
-Tabel perbandingan (opsional, sangat membantu): lihat `md/rangkuman.md` bagian 6.3.
+## 4.2 Use Case Diagram
 
----
-
-## 4.2 Use Case Diagram — Gambar 4.3
-
-### Yang diminta format
-Semua aktor dari 1.3, use case dari KF BAB II, relasi aktor–use case, system boundary.
-
-### Draf (Mermaid)
+[Gambar 4.3 Use Case Diagram — sisipkan diagram]
 
 ```mermaid
 flowchart LR
@@ -184,79 +132,73 @@ flowchart LR
   class Admin,Petugas,Penjadwal,Drive aktor
 ```
 
-Cara membaca Gambar 4.3 (Mermaid tidak punya diagram use case bawaan, jadi dibuat dengan `flowchart`): kotak "Aktor"
-adalah aktor, oval di dalam `SYS` adalah use case (system boundary), garis lurus tanpa panah adalah asosiasi
-aktor–use case, dan garis putus-putus berpanah adalah relasi `<<include>>` (mengarah ke use case yang disertakan) dan
-`<<extend>>` (mengarah ke use case yang diperluas).
+Use case diagram memuat empat aktor, yaitu Admin, Petugas, Penjadwal Sistem (aktor waktu), dan Google Drive (sistem eksternal), serta use case di dalam batas sistem Sistem Informasi Monitoring Peralatan Keamanan Penerbangan. Garis lurus menunjukkan asosiasi aktor dengan use case, sedangkan garis putus-putus berpanah menunjukkan relasi include dan extend. UC-03 meng-extend UC-04 dan UC-05 karena kategori dapat dikelola langsung dari modal Kelola Kategori pada halaman Alat dan Form. UC-08 meng-include UC-08a (Memindai QR Alat) yang selalu terjadi dan UC-09 (Mengarsipkan Hasil Pemeriksaan) yang selalu dijalankan setelah checklist tersimpan, sedangkan UC-08b (Memilih Bagian Form) meng-extend UC-08 hanya untuk alat X-Ray. UC-08a dan UC-08b adalah langkah dari KF-08 sehingga tidak memiliki kebutuhan dan diagram tersendiri. Hubungan use case dengan kebutuhan fungsional dan aktor ditunjukkan pada Tabel 4.1.
 
-Penjelasan yang perlu ditulis (hubungan ke KF):
+**Tabel 4.1 Hubungan Use Case, Kebutuhan Fungsional, dan Aktor**
 
-| Use case | Berasal dari | Aktor |
+| Use Case | Berasal dari | Aktor |
 | --- | --- | --- |
-| UC-01 … UC-07 | KF-01 … KF-07 | sesuai kolom Aktor di 2.1 |
-| UC-08 (+ UC-08a, UC-08b) | KF-08 | Petugas |
-| UC-09 | KF-09 | Google Drive (sekunder), dipicu dari UC-08 |
-| UC-10, UC-11, UC-12 | KF-10, KF-11, KF-12 | Petugas / Admin / Admin |
-
-Catatan desain diagram:
-- `UC-03` meng-*extend* `UC-04` dan `UC-05` karena di UI kategori dikelola langsung dari modal "Kelola Kategori" pada
-  halaman Alat dan halaman Form (`admin/alat/index`, `admin/form/index`). Admin juga dapat memakainya langsung.
-- `UC-08` adalah satu alur petugas (scan → alat → pilih form → isi tugas → arsip PDF). "Memindai QR Alat" (UC-08a)
-  selalu terjadi → `<<include>>`. "Memilih Bagian Form" (UC-08b) hanya untuk alat X-Ray → `<<extend>>`. UC-08a dan UC-08b
-  adalah langkah dari KF-08, sehingga tidak punya KF dan diagram sendiri.
-- `UC-09` selalu dijalankan setelah checklist tersimpan → `<<include>>` dari UC-08. Google Drive berhubungan dengan UC-09
-  sebagai aktor sekunder.
-- Tidak menggambar `<<include>>` ke `UC-01 Login` pada setiap use case; cukup precondition di deskripsi.
-
----
+| UC-01 Login & Logout | KF-01 | Admin, Petugas |
+| UC-02 Mengelola Pengguna | KF-02 | Admin |
+| UC-03 Mengelola Kategori Alat | KF-03 | Admin |
+| UC-04 Mengelola Alat & Mengunduh QR | KF-04 | Admin |
+| UC-05 Mengelola Template Form & Poin Uji | KF-05 | Admin |
+| UC-06 Memasang Form ke Alat | KF-06 | Admin |
+| UC-07 Membuat Daftar Pemeriksaan Harian | KF-07 | Penjadwal Sistem |
+| UC-08 Melakukan Pemeriksaan Alat (+ UC-08a, UC-08b) | KF-08 | Petugas |
+| UC-09 Mengarsipkan Hasil Pemeriksaan (PDF & Google Drive) | KF-09 | Google Drive (sekunder), dipicu dari UC-08 |
+| UC-10 Melihat Riwayat Pemeriksaan Pribadi | KF-10 | Petugas |
+| UC-11 Melihat Riwayat Pengecekan | KF-11 | Admin |
+| UC-12 Melihat Dasbor | KF-12 | Admin |
 
 ## 4.3 Use Case Description
 
-### Yang diminta format
-Kolom: Nama Use Case, Aktor, Tujuan, Precondition, Input, Alur Utama, Output, Postcondition, Alternative/Exception.
-Setiap use case punya deskripsi. Nomor langkah di **Alur Utama** sama dengan urutan di Activity Diagram (4.4) dan
-pesan di Sequence Diagram (4.5). Alur utama CRUD memakai "Tambah"; "Ubah/Hapus" ada di Alternatif.
+Setiap use case dijabarkan dalam satu tabel use case description yang memuat nama use case, aktor, tujuan, precondition, input, alur utama, output, postcondition, dan alternative/exception. Nomor langkah pada alur utama sama dengan urutan pada activity diagram (4.4) dan pesan pada sequence diagram (4.5). Alur utama untuk kebutuhan pengelolaan data memakai skenario Tambah, sedangkan Ubah dan Hapus dijelaskan pada alternative/exception.
 
-### UC-01 Login & Logout (KF-01)
+**Tabel 4.2 Use Case Description UC-01 Login & Logout**
+
 | Item | Isi |
 | --- | --- |
 | Nama Use Case | UC-01 Login & Logout |
 | Aktor | Admin, Petugas |
 | Tujuan | Masuk ke sistem sesuai peran dan keluar dari sesi |
 | Precondition | Akun sudah dibuat admin dan berstatus aktif |
-| Input | Username (`id`), kata sandi (`password`), (opsional) ingat saya |
-| Alur Utama | 1. Pengguna membuka halaman login. 2. Mengisi username dan kata sandi lalu menekan Masuk. 3. Sistem memvalidasi isian wajib. 4. Sistem mencari pengguna aktif dan mencocokkan kata sandi. 5. Sistem membuat sesi dan meregenerasinya. 6. Sistem mengarahkan admin ke Dasbor, petugas ke Beranda. 7. Setelah selesai, pengguna menekan Keluar. 8. Sistem menghapus sesi, meregenerasi token, dan menampilkan halaman login |
-| Output | Halaman Dasbor / Beranda Petugas; halaman login setelah keluar |
+| Input | Username (id), kata sandi (password), dan opsional ingat saya |
+| Alur Utama | 1. Pengguna membuka halaman login. 2. Mengisi username dan kata sandi lalu menekan Masuk. 3. Sistem memvalidasi isian wajib. 4. Sistem mencari pengguna aktif dan mencocokkan kata sandi. 5. Sistem membuat sesi dan meregenerasinya. 6. Sistem mengarahkan admin ke Dasbor dan petugas ke Beranda. 7. Setelah selesai, pengguna menekan Keluar. 8. Sistem menghapus sesi, meregenerasi token, dan menampilkan halaman login. |
+| Output | Halaman Dasbor atau Beranda Petugas; halaman login setelah keluar |
 | Postcondition | Pengguna terautentikasi (atau sesi berakhir setelah logout) |
-| Alternatif/Exception | 3a. Isian kosong → pesan "wajib diisi". 4a. Username salah / kata sandi salah / akun nonaktif → pesan galat seragam, kembali ke login |
+| Alternatif/Exception | 3a. Isian kosong → pesan "wajib diisi". 4a. Username salah, kata sandi salah, atau akun nonaktif → pesan galat seragam, kembali ke halaman login. |
 
-### UC-02 Mengelola Pengguna (KF-02)
+**Tabel 4.3 Use Case Description UC-02 Mengelola Pengguna**
+
 | Item | Isi |
 | --- | --- |
 | Nama Use Case | UC-02 Mengelola Pengguna |
 | Aktor | Admin |
 | Tujuan | Menyediakan akun untuk admin dan petugas serta mengatur status aktifnya |
 | Precondition | Admin login |
-| Input | Username, nama, peran, kata sandi (≥ 8 karakter), status aktif, kata kunci cari |
-| Alur Utama | 1. Admin membuka menu Pengguna. 2. Sistem menampilkan daftar pengguna (cari, urut nama, pagination). 3. Admin memilih Tambah dan mengisi data. 4. Admin menekan Simpan. 5. Sistem memvalidasi (username unik, `alpha_dash`, ≤ 20 karakter, peran valid, kata sandi ≥ 8). 6. Sistem meng-*hash* kata sandi dan menyimpan pengguna dengan status aktif. 7. Sistem menampilkan pesan sukses |
+| Input | Username, nama, peran, kata sandi (minimal 8 karakter), status aktif, kata kunci cari |
+| Alur Utama | 1. Admin membuka menu Pengguna. 2. Sistem menampilkan daftar pengguna (cari, urut nama, pagination). 3. Admin memilih Tambah dan mengisi data. 4. Admin menekan Simpan. 5. Sistem memvalidasi (username unik, alpha_dash, maksimal 20 karakter, peran valid, kata sandi minimal 8 karakter). 6. Sistem meng-hash kata sandi dan menyimpan pengguna dengan status aktif. 7. Sistem menampilkan pesan sukses. |
 | Output | Akun baru di daftar pengguna |
 | Postcondition | Pengguna dapat login (bila aktif) |
-| Alternatif/Exception | 3a. Ubah: admin memilih pengguna → mengubah nama/peran/status aktif atau mengisi kata sandi baru (reset) → Simpan; kata sandi di-*hash* hanya bila diisi. 3b. Pengguna yang sedang login mengubah username sendiri → sistem login ulang dengan username baru. 5a. Validasi gagal → pesan galat. Akun tidak dapat dihapus |
+| Alternatif/Exception | 3a. Ubah: admin memilih pengguna → mengubah nama/peran/status aktif atau mengisi kata sandi baru (reset) → Simpan; kata sandi di-hash hanya bila diisi. 3b. Pengguna yang sedang login mengubah username sendiri → sistem login ulang dengan username baru. 5a. Validasi gagal → pesan galat. Akun tidak dapat dihapus. |
 
-### UC-03 Mengelola Kategori Alat (KF-03)
+**Tabel 4.4 Use Case Description UC-03 Mengelola Kategori Alat**
+
 | Item | Isi |
 | --- | --- |
 | Nama Use Case | UC-03 Mengelola Kategori Alat |
 | Aktor | Admin |
 | Tujuan | Mengelompokkan alat dan template form (X-Ray, ETD, HHMD, WTMD) |
-| Precondition | Admin login; modal "Kelola Kategori" dibuka dari halaman Alat atau Form |
+| Precondition | Admin login; modal Kelola Kategori dibuka dari halaman Alat atau Form |
 | Input | Nama kategori; kategori tujuan saat hapus |
-| Alur Utama | 1. Admin membuka Kelola Kategori. 2. Sistem menampilkan daftar kategori beserta jumlah alat dan form yang memakainya. 3. Admin memilih Tambah dan mengisi nama. 4. Sistem memvalidasi nama. 5. Sistem menyimpan kategori. 6. Sistem menampilkan kategori terbaru |
+| Alur Utama | 1. Admin membuka Kelola Kategori. 2. Sistem menampilkan daftar kategori beserta jumlah alat dan form yang memakainya. 3. Admin memilih Tambah dan mengisi nama. 4. Sistem memvalidasi nama. 5. Sistem menyimpan kategori. 6. Sistem menampilkan kategori terbaru. |
 | Output | Daftar kategori terbarui |
 | Postcondition | Kategori dapat dipilih pada alat dan template form |
-| Alternatif/Exception | 3a. Ubah: admin mengganti nama kategori → langkah 4–6. 3b. Hapus: bila kategori masih dipakai alat/form, admin wajib memilih kategori tujuan; sistem memindahkan semua alat dan template form ke kategori tujuan, lalu menghapus kategori dalam satu transaksi. 3c. Hapus tanpa kategori tujuan padahal masih dipakai → ditolak dengan pesan galat. 4a. Validasi gagal → pesan galat |
+| Alternatif/Exception | 3a. Ubah: admin mengganti nama kategori → langkah 4–6. 3b. Hapus: bila kategori masih dipakai alat/form, admin wajib memilih kategori tujuan; sistem memindahkan semua alat dan template form ke kategori tujuan, lalu menghapus kategori dalam satu transaksi. 3c. Hapus tanpa kategori tujuan padahal masih dipakai → ditolak dengan pesan galat. 4a. Validasi gagal → pesan galat. |
 
-### UC-04 Mengelola Alat & Mengunduh QR (KF-04)
+**Tabel 4.5 Use Case Description UC-04 Mengelola Alat & Mengunduh QR**
+
 | Item | Isi |
 | --- | --- |
 | Nama Use Case | UC-04 Mengelola Alat & Mengunduh QR |
@@ -264,25 +206,27 @@ pesan di Sequence Diagram (4.5). Alur utama CRUD memakai "Tambah"; "Ubah/Hapus" 
 | Tujuan | Menyediakan data alat sebagai objek pemeriksaan dan kode QR untuk ditempel di alat |
 | Precondition | Admin login; minimal satu kategori alat ada |
 | Input | ID alat, kategori, model, lokasi, deskripsi; kata kunci dan filter kategori/status |
-| Alur Utama | 1. Admin membuka menu Alat. 2. Sistem menampilkan daftar alat (cari, filter kategori/status, pagination). 3. Admin memilih Tambah dan mengisi data. 4. Admin menekan Simpan. 5. Sistem memvalidasi (ID unik, `alpha_dash`, ≤ 20 karakter, kategori ada). 6. Sistem menyimpan alat dengan status awal `bagus`. 7. Sistem membuka halaman detail alat dengan pesan sukses |
+| Alur Utama | 1. Admin membuka menu Alat. 2. Sistem menampilkan daftar alat (cari, filter kategori/status, pagination). 3. Admin memilih Tambah dan mengisi data. 4. Admin menekan Simpan. 5. Sistem memvalidasi (ID unik, alpha_dash, maksimal 20 karakter, kategori ada). 6. Sistem menyimpan alat dengan status awal bagus. 7. Sistem membuka halaman detail alat dengan pesan sukses. |
 | Output | Alat baru di daftar |
 | Postcondition | Alat tersimpan dan dapat dipasangi form serta diunduh QR-nya |
-| Alternatif/Exception | 3a. Ubah: admin memilih alat → ubah data → simpan. 3b. Hapus: konfirmasi → sistem melepas form terpasang (riwayat `tertunda` dihapus, riwayat terisi tetap ada sebagai arsip) lalu menghapus alat dalam satu transaksi. 3c. Unduh QR: admin membuka detail alat → sistem menampilkan QR dari ID alat → admin menekan Unduh → browser menyimpan file JPG. 5a. Validasi gagal → pesan galat |
+| Alternatif/Exception | 3a. Ubah: admin memilih alat → ubah data → simpan. 3b. Hapus: konfirmasi → sistem melepas form terpasang (riwayat tertunda dihapus, riwayat terisi tetap ada sebagai arsip) lalu menghapus alat dalam satu transaksi. 3c. Unduh QR: admin membuka detail alat → sistem menampilkan QR dari ID alat → admin menekan Unduh → browser menyimpan file JPG. 5a. Validasi gagal → pesan galat. |
 
-### UC-05 Mengelola Template Form & Poin Uji (KF-05)
+**Tabel 4.6 Use Case Description UC-05 Mengelola Template Form & Poin Uji**
+
 | Item | Isi |
 | --- | --- |
 | Nama Use Case | UC-05 Mengelola Template Form & Poin Uji |
 | Aktor | Admin |
 | Tujuan | Menyusun isi checklist (form dan poin uji) tiap kategori alat tanpa mengubah kode |
 | Precondition | Admin login; minimal satu kategori alat ada |
-| Input | Nama form, kategori, gambar panduan (PNG/JPG ≤ 5 MB, opsional); nama poin uji |
-| Alur Utama | 1. Admin membuka menu Form. 2. Sistem menampilkan daftar template (filter kategori, jumlah tugas dan alat). 3. Admin memilih Tambah, mengisi nama, kategori, dan gambar. 4. Sistem memvalidasi isian. 5. Sistem menyimpan gambar ke penyimpanan publik dan menyimpan template. 6. Sistem membuka halaman Tugas template tersebut. 7. Admin menambah poin uji (nama) dan menyimpan. 8. Sistem memvalidasi dan menyimpan poin uji di bawah template |
+| Input | Nama form, kategori, gambar panduan (PNG/JPG maksimal 5 MB, opsional); nama poin uji |
+| Alur Utama | 1. Admin membuka menu Form. 2. Sistem menampilkan daftar template (filter kategori, jumlah tugas dan alat). 3. Admin memilih Tambah, mengisi nama, kategori, dan gambar. 4. Sistem memvalidasi isian. 5. Sistem menyimpan gambar ke penyimpanan publik dan menyimpan template. 6. Sistem membuka halaman Tugas template tersebut. 7. Admin menambah poin uji (nama) dan menyimpan. 8. Sistem memvalidasi dan menyimpan poin uji di bawah template. |
 | Output | Template form beserta poin ujinya |
 | Postcondition | Template dapat dipasang ke alat sekategori (UC-06) |
-| Alternatif/Exception | 3a. Ubah template: ganti nama/kategori, ganti atau hapus gambar. 7a. Ubah/hapus poin uji. 3b. Hapus template: sistem melepasnya dari semua alat, menghapus poin uji dan gambar yang tidak dipakai template lain, dalam satu transaksi; riwayat terisi tetap ada. 4a/8a. Validasi gagal → pesan galat |
+| Alternatif/Exception | 3a. Ubah template: ganti nama/kategori, ganti atau hapus gambar. 7a. Ubah/hapus poin uji. 3b. Hapus template: sistem melepasnya dari semua alat, menghapus poin uji dan gambar yang tidak dipakai template lain dalam satu transaksi; riwayat terisi tetap ada. 4a/8a. Validasi gagal → pesan galat. |
 
-### UC-06 Memasang Form ke Alat (KF-06)
+**Tabel 4.7 Use Case Description UC-06 Memasang Form ke Alat**
+
 | Item | Isi |
 | --- | --- |
 | Nama Use Case | UC-06 Memasang Form ke Alat |
@@ -290,38 +234,41 @@ pesan di Sequence Diagram (4.5). Alur utama CRUD memakai "Tambah"; "Ubah/Hapus" 
 | Tujuan | Menentukan form yang harus diperiksa pada setiap alat |
 | Precondition | Admin login; alat dan template form sekategori sudah ada |
 | Input | Alat; satu atau lebih template form |
-| Alur Utama | 1. Admin membuka detail alat lalu Kelola Form. 2. Sistem menampilkan form terpasang dan template sekategori yang belum terpasang. 3. Admin memilih Tambah Form, mencentang template, lalu Simpan. 4. Sistem memastikan template sekategori dan belum terpasang pada alat itu. 5. Sistem menyimpan baris `form_alat` untuk tiap template. 6. Sistem menampilkan pesan sukses |
+| Alur Utama | 1. Admin membuka detail alat lalu Kelola Form. 2. Sistem menampilkan form terpasang dan template sekategori yang belum terpasang. 3. Admin memilih Tambah Form, mencentang template, lalu Simpan. 4. Sistem memastikan template sekategori dan belum terpasang pada alat itu. 5. Sistem menyimpan baris form_alat untuk tiap template. 6. Sistem menampilkan pesan sukses. |
 | Output | Daftar form pada alat terbarui |
 | Postcondition | Form masuk daftar pemeriksaan harian berikutnya (UC-07) dan dapat dipilih petugas |
-| Alternatif/Exception | 3a. Lihat tugas: admin membuka form terpasang → sistem menampilkan poin uji (hanya baca). 3b. Lepas form: sistem menolak bila form sudah memiliki riwayat terisi; bila belum, sistem menghapus `form_alat` beserta riwayat `tertunda`. 4a. Beda kategori / sudah terpasang → ditolak dengan pesan galat |
+| Alternatif/Exception | 3a. Lihat tugas: admin membuka form terpasang → sistem menampilkan poin uji (hanya baca). 3b. Lepas form: sistem menolak bila form sudah memiliki riwayat terisi; bila belum, sistem menghapus form_alat beserta riwayat tertunda. 4a. Beda kategori atau sudah terpasang → ditolak dengan pesan galat. |
 
-### UC-07 Membuat Daftar Pemeriksaan Harian (KF-07)
+**Tabel 4.8 Use Case Description UC-07 Membuat Daftar Pemeriksaan Harian**
+
 | Item | Isi |
 | --- | --- |
 | Nama Use Case | UC-07 Membuat Daftar Pemeriksaan Harian |
 | Aktor | Penjadwal Sistem (aktor waktu) |
-| Tujuan | Membuat daftar pemeriksaan yang harus dikerjakan hari itu sehingga pemeriksaan terlewat terlihat |
+| Tujuan | Membuat daftar pemeriksaan yang harus dikerjakan hari itu sehingga pemeriksaan yang terlewat terlihat |
 | Precondition | Laravel Scheduler aktif (cron) |
 | Input | Waktu 00.00 WITA |
-| Alur Utama | 1. Penjadwal menjalankan `riwayat-pengecekan:generate` (`withoutOverlapping`, `onOneServer`). 2. Sistem mencatat log "dimulai". 3. Sistem mengambil semua `form_alat` yang masih terpasang per 500 baris. 4. Sistem menyisipkan satu `riwayat_pengecekan` berstatus `tertunda` untuk setiap form. 5. Sistem mencatat jumlah dan durasi ke log dan menyelesaikan perintah dengan status sukses |
-| Output | Baris `riwayat_pengecekan` berstatus `tertunda` |
-| Postcondition | Daftar tugas hari ini tersedia dan terhitung di Dasbor (UC-12) |
-| Alternatif/Exception | 4a. Terjadi galat → dicatat ke log, dilaporkan, perintah mengembalikan status gagal. Di lingkungan lokal, jadwal berjalan tiap 10 detik untuk uji |
+| Alur Utama | 1. Penjadwal menjalankan riwayat-pengecekan:generate (withoutOverlapping, onOneServer). 2. Sistem mencatat log dimulai. 3. Sistem mengambil semua form_alat yang masih terpasang per 500 baris. 4. Sistem menyisipkan satu riwayat_pengecekan berstatus tertunda untuk setiap form. 5. Sistem mencatat jumlah dan durasi ke log dan menyelesaikan perintah dengan status sukses. |
+| Output | Baris riwayat_pengecekan berstatus tertunda |
+| Postcondition | Daftar pemeriksaan hari ini tersedia dan terhitung di Dasbor (UC-12) |
+| Alternatif/Exception | 4a. Terjadi galat → dicatat ke log, dilaporkan, dan perintah mengembalikan status gagal. Di lingkungan lokal, jadwal berjalan tiap 10 detik untuk keperluan uji. |
 
-### UC-08 Melakukan Pemeriksaan Alat (KF-08)
+**Tabel 4.9 Use Case Description UC-08 Melakukan Pemeriksaan Alat**
+
 | Item | Isi |
 | --- | --- |
 | Nama Use Case | UC-08 Melakukan Pemeriksaan Alat (termasuk UC-08a Memindai QR Alat dan UC-08b Memilih Bagian Form) |
 | Aktor | Petugas |
-| Tujuan | Mencatat hasil pemeriksaan satu form pada satu alat, dari scan QR sampai status alat terbarui |
+| Tujuan | Mencatat hasil pemeriksaan satu form pada satu alat, dari pemindaian QR sampai status alat terbarui |
 | Precondition | Petugas login; QR tertempel di alat; izin kamera diberikan; alat memiliki form terpasang |
-| Input | Gambar QR, pilihan form (khusus X-Ray), jawaban setiap poin uji (Terpenuhi/Tidak), catatan (opsional, ≤ 1000 karakter) |
-| Alur Utama | 1. Petugas membuka menu Scan. 2. *(UC-08a)* Kamera membaca QR, sistem mengambil ID alat (ID polos atau segmen terakhir URL). 3. Sistem mencari alat beserta form terpasang. 4. Bila alat bukan X-Ray, sistem langsung membuka form pertama. 5. Sistem menampilkan nama alat, gambar panduan, dan daftar poin uji. 6. Petugas menjawab setiap poin, menambah catatan bila perlu, lalu menekan Simpan. 7. Sistem memvalidasi semua poin terjawab. 8. Sistem menentukan status hasil (`kurang_bagus` bila ada satu "Tidak", selain itu `bagus`). 9. Dalam satu transaksi, sistem memperbarui riwayat `tertunda` terbaru (atau membuat baru), mengisi petugas dan waktu, lalu memperbarui status alat (X-Ray: gabungan hasil terakhir semua bagian). 10. Sistem menjalankan UC-09 Mengarsipkan Hasil Pemeriksaan. 11. Sistem menampilkan pesan sukses dan kembali ke Beranda (X-Ray: kembali ke pilihan bagian) |
+| Input | Gambar QR, pilihan form (khusus X-Ray), jawaban setiap poin uji (Terpenuhi/Tidak), catatan (opsional, maksimal 1000 karakter) |
+| Alur Utama | 1. Petugas membuka menu Scan. 2. (UC-08a) Kamera membaca QR, sistem mengambil ID alat (ID polos atau segmen terakhir URL). 3. Sistem mencari alat beserta form terpasang. 4. Bila alat bukan X-Ray, sistem langsung membuka form pertama. 5. Sistem menampilkan nama alat, gambar panduan, dan daftar poin uji. 6. Petugas menjawab setiap poin, menambah catatan bila perlu, lalu menekan Simpan. 7. Sistem memvalidasi semua poin terjawab. 8. Sistem menentukan status hasil (kurang_bagus bila ada satu "Tidak", selain itu bagus). 9. Dalam satu transaksi, sistem memperbarui riwayat tertunda terbaru (atau membuat baru), mengisi petugas dan waktu, lalu memperbarui status alat (X-Ray: gabungan hasil terakhir semua bagian). 10. Sistem menjalankan UC-09 Mengarsipkan Hasil Pemeriksaan. 11. Sistem menampilkan pesan sukses dan kembali ke Beranda (X-Ray: kembali ke pilihan bagian). |
 | Output | Riwayat tersimpan, status alat terbarui, pesan sukses |
-| Postcondition | Riwayat tidak lagi `tertunda`; muncul di riwayat admin (UC-11), riwayat petugas (UC-10), dan dasbor (UC-12) |
-| Alternatif/Exception | 3a. Alat tidak ditemukan → kembali ke Scan dengan pesan. 3b. Alat belum punya form → kembali ke Scan dengan pesan. 4a. *(UC-08b)* Alat X-Ray → sistem menampilkan daftar form beserta tanda "Selesai", petugas memilih satu form, lanjut ke langkah 5; setelah simpan kembali ke pilihan form. 7a. Ada poin kosong → kembali ke form dengan pesan "Semua poin pengecekan wajib diisi." |
+| Postcondition | Riwayat tidak lagi tertunda; muncul pada riwayat admin (UC-11), riwayat petugas (UC-10), dan dasbor (UC-12) |
+| Alternatif/Exception | 3a. Alat tidak ditemukan → kembali ke Scan dengan pesan. 3b. Alat belum punya form → kembali ke Scan dengan pesan. 4a. (UC-08b) Alat X-Ray → sistem menampilkan daftar form beserta tanda Selesai, petugas memilih satu form, lanjut ke langkah 5; setelah simpan kembali ke pilihan form. 7a. Ada poin kosong → kembali ke form dengan pesan "Semua poin pengecekan wajib diisi." |
 
-### UC-09 Mengarsipkan Hasil Pemeriksaan (PDF & Google Drive) (KF-09)
+**Tabel 4.10 Use Case Description UC-09 Mengarsipkan Hasil Pemeriksaan (PDF & Google Drive)**
+
 | Item | Isi |
 | --- | --- |
 | Nama Use Case | UC-09 Mengarsipkan Hasil Pemeriksaan (PDF & Google Drive) |
@@ -329,12 +276,13 @@ pesan di Sequence Diagram (4.5). Alur utama CRUD memakai "Tambah"; "Ubah/Hapus" 
 | Tujuan | Mengganti arsip kertas dengan dokumen PDF yang tersimpan di server dan Google Drive |
 | Precondition | Checklist sudah tersimpan (UC-08 langkah 9 berhasil); kredensial Google Drive terpasang |
 | Input | Riwayat yang baru tersimpan, alat, template form, poin uji, jawaban, catatan, petugas |
-| Alur Utama | 1. Sistem mengambil lokasi gambar panduan (bila ada). 2. Sistem membuat PDF A4 dari tampilan `pdf-hasil-pengecekan` (DomPDF) berisi kode laporan, data alat, petugas, waktu, tabel jawaban, dan catatan. 3. Sistem menamai file `Y-m-d_H-i_{id_alat}_{kode}.pdf`. 4. Sistem menyimpan salinan di `storage/app/public/laporan-pdf`. 5. Sistem mengunggah PDF ke folder Google Drive melalui `GoogleDriveService`. 6. Google Drive menyimpan file dan mengembalikan tautannya |
+| Alur Utama | 1. Sistem mengambil lokasi gambar panduan (bila ada). 2. Sistem membuat PDF A4 dari tampilan pdf-hasil-pengecekan (DomPDF) berisi kode laporan, data alat, petugas, waktu, tabel jawaban, dan catatan. 3. Sistem menamai file Y-m-d_H-i_{id_alat}_{kode}.pdf. 4. Sistem menyimpan salinan di storage/app/public/laporan-pdf. 5. Sistem mengunggah PDF ke folder Google Drive melalui GoogleDriveService. 6. Google Drive menyimpan file dan mengembalikan tautannya. |
 | Output | File PDF di server dan di Google Drive |
 | Postcondition | Hasil pemeriksaan terdokumentasi; data di basis data tidak terpengaruh oleh hasil unggah |
-| Alternatif/Exception | 5a. Unggah gagal (kredensial salah, koneksi putus) → galat dicatat ke log, salinan lokal dan data riwayat tetap tersimpan |
+| Alternatif/Exception | 5a. Unggah gagal (kredensial salah, koneksi putus) → galat dicatat ke log; salinan lokal dan data riwayat tetap tersimpan. |
 
-### UC-10 Melihat Riwayat Pemeriksaan Pribadi (KF-10)
+**Tabel 4.11 Use Case Description UC-10 Melihat Riwayat Pemeriksaan Pribadi**
+
 | Item | Isi |
 | --- | --- |
 | Nama Use Case | UC-10 Melihat Riwayat Pemeriksaan Pribadi |
@@ -342,12 +290,13 @@ pesan di Sequence Diagram (4.5). Alur utama CRUD memakai "Tambah"; "Ubah/Hapus" 
 | Tujuan | Memastikan pemeriksaan yang dikerjakan sendiri sudah tercatat |
 | Precondition | Petugas login |
 | Input | Filter Hari ini / Semua |
-| Alur Utama | 1. Petugas membuka Beranda. 2. Sistem mengambil riwayat milik petugas yang login dengan status selain `tertunda` (filter bawaan: hari ini). 3. Sistem menampilkan kartu riwayat (alat, form, status, waktu), terbaru di atas. 4. Petugas membuka detail untuk melihat catatan |
+| Alur Utama | 1. Petugas membuka Beranda. 2. Sistem mengambil riwayat milik petugas yang login dengan status selain tertunda (filter bawaan: hari ini). 3. Sistem menampilkan kartu riwayat (alat, form, status, waktu), terbaru di atas. 4. Petugas membuka detail untuk melihat catatan. |
 | Output | Daftar riwayat pribadi |
-| Postcondition | — (hanya baca) |
-| Alternatif/Exception | 1a. Petugas memilih filter Semua → sistem menampilkan seluruh riwayat miliknya. 2a. Belum ada riwayat → tampil keadaan kosong |
+| Postcondition | - (hanya baca) |
+| Alternatif/Exception | 1a. Petugas memilih filter Semua → sistem menampilkan seluruh riwayat miliknya. 2a. Belum ada riwayat → tampil keadaan kosong. |
 
-### UC-11 Melihat Riwayat Pengecekan (KF-11)
+**Tabel 4.12 Use Case Description UC-11 Melihat Riwayat Pengecekan**
+
 | Item | Isi |
 | --- | --- |
 | Nama Use Case | UC-11 Melihat Riwayat Pengecekan |
@@ -355,12 +304,13 @@ pesan di Sequence Diagram (4.5). Alur utama CRUD memakai "Tambah"; "Ubah/Hapus" 
 | Tujuan | Menelusuri hasil pemeriksaan semua alat dan petugas |
 | Precondition | Admin login |
 | Input | Kata kunci, kategori, status, halaman |
-| Alur Utama | 1. Admin membuka menu Riwayat. 2. Sistem menampilkan riwayat terbaru (25 per halaman). 3. Admin mengetik kata kunci atau memilih filter kategori dan status. 4. Sistem menjalankan pencarian dan filter. 5. Sistem menampilkan tabel riwayat dengan badge status. 6. Admin membuka modal detail (kode CHK-YYYYMMDD-NNN, alat, form, petugas, waktu, status, catatan) |
+| Alur Utama | 1. Admin membuka menu Riwayat. 2. Sistem menampilkan riwayat terbaru (25 per halaman). 3. Admin mengetik kata kunci atau memilih filter kategori dan status. 4. Sistem menjalankan pencarian dan filter. 5. Sistem menampilkan tabel riwayat dengan badge status. 6. Admin membuka modal detail (kode CHK-YYYYMMDD-NNN, alat, form, petugas, waktu, status, catatan). |
 | Output | Tabel riwayat dan modal detail |
-| Postcondition | — (hanya baca; riwayat tidak dapat diubah atau dihapus dari UI) |
-| Alternatif/Exception | 4a. Tidak ada hasil → keadaan kosong. Riwayat yang alat/form/petugasnya sudah dihapus tetap tampil dengan "-" |
+| Postcondition | - (hanya baca; riwayat tidak dapat diubah atau dihapus dari antarmuka) |
+| Alternatif/Exception | 4a. Tidak ada hasil → tampil keadaan kosong. Riwayat yang alat, form, atau petugasnya sudah dihapus tetap tampil dengan tanda "-". |
 
-### UC-12 Melihat Dasbor (KF-12)
+**Tabel 4.13 Use Case Description UC-12 Melihat Dasbor**
+
 | Item | Isi |
 | --- | --- |
 | Nama Use Case | UC-12 Melihat Dasbor |
@@ -368,21 +318,17 @@ pesan di Sequence Diagram (4.5). Alur utama CRUD memakai "Tambah"; "Ubah/Hapus" 
 | Tujuan | Melihat ringkasan kondisi alat dan progres pemeriksaan dalam satu tampilan |
 | Precondition | Admin login |
 | Input | Periode 7 atau 30 hari |
-| Alur Utama | 1. Admin membuka Dasbor (periode bawaan 7 hari). 2. Sistem menghitung jumlah alat per status. 3. Sistem menghitung progres form hari ini (tertunda, bagus, kurang bagus). 4. Sistem menghitung jumlah form terisi per hari selama periode. 5. Sistem mengambil lima pengguna aktif. 6. Sistem menampilkan donat status alat, donat progres hari ini, grafik garis, dan daftar pengguna aktif |
+| Alur Utama | 1. Admin membuka Dasbor (periode bawaan 7 hari). 2. Sistem menghitung jumlah alat per status. 3. Sistem menghitung progres form hari ini (tertunda, bagus, kurang bagus). 4. Sistem menghitung jumlah form terisi per hari selama periode. 5. Sistem mengambil lima pengguna aktif. 6. Sistem menampilkan donat status alat, donat progres hari ini, grafik garis, dan daftar pengguna aktif. |
 | Output | Kartu dan grafik ringkasan |
-| Postcondition | — (hanya baca) |
-| Alternatif/Exception | 1a. Admin memilih periode 30 hari → langkah 4 dihitung ulang untuk 30 hari |
-
----
+| Postcondition | - (hanya baca) |
+| Alternatif/Exception | 1a. Admin memilih periode 30 hari → langkah 4 dihitung ulang untuk 30 hari. |
 
 ## 4.4 Activity Diagram
 
-### Yang diminta format
-Initial node, aktivitas pengguna & sistem, decision, perulangan bila ada, final node, swimlane bila perlu.
-**Harus berasal dari Use Case Description** dan menggambarkan alur yang sama. Satu activity diagram untuk setiap
-use case: AD-01 … AD-12 (Gambar 4.4 … 4.15).
+Setiap use case digambarkan dalam satu activity diagram (AD-01 sampai AD-12) dengan judul sama dengan nama kebutuhan fungsional. Diagram berasal dari use case description dan memakai swimlane untuk memisahkan aktivitas aktor dan sistem; awal dan akhir ditandai dengan oval, sedangkan keputusan ditandai dengan belah ketupat.
 
-### AD-01 Login & Logout — Gambar 4.4 (UC-01)
+[Gambar 4.4 Activity Diagram Login & Logout — sisipkan diagram]
+
 ```mermaid
 flowchart TB
   subgraph P["Pengguna"]
@@ -425,7 +371,10 @@ flowchart TB
   b11 --> z
 ```
 
-### AD-02 Mengelola Pengguna — Gambar 4.5 (UC-02)
+AD-01 menunjukkan pengguna membuka halaman login dan mengisi username serta kata sandi. Sistem memeriksa kelengkapan isian, mencari pengguna aktif dan mencocokkan kata sandi; bila gagal ditampilkan pesan galat, bila valid sesi dibuat dan pengguna diarahkan sesuai peran. Saat Keluar, sesi dihapus dan halaman login ditampilkan.
+
+[Gambar 4.5 Activity Diagram Mengelola Pengguna — sisipkan diagram]
+
 ```mermaid
 flowchart TB
   subgraph A["Admin"]
@@ -461,7 +410,10 @@ flowchart TB
   s6 --> z
 ```
 
-### AD-03 Mengelola Kategori Alat — Gambar 4.6 (UC-03)
+AD-02 menunjukkan admin membuka menu Pengguna lalu memilih Tambah atau Ubah, mengisi data, dan menekan Simpan. Sistem memvalidasi data, men-hash kata sandi bila diisi, menyimpan perubahan, dan menampilkan pesan sukses; bila data tidak valid ditampilkan pesan galat.
+
+[Gambar 4.6 Activity Diagram Mengelola Kategori Alat — sisipkan diagram]
+
 ```mermaid
 flowchart TB
   subgraph A["Admin"]
@@ -505,7 +457,10 @@ flowchart TB
   s9 --> z
 ```
 
-### AD-04 Mengelola Alat & Mengunduh QR — Gambar 4.7 (UC-04)
+AD-03 menunjukkan pengelolaan kategori dari Kelola Kategori. Tambah/Ubah divalidasi lalu disimpan. Pada Hapus, bila kategori masih dipakai alat atau form, admin memilih kategori tujuan yang valid agar alat dan template dipindahkan sebelum kategori dihapus; bila tidak dipakai, kategori langsung dihapus.
+
+[Gambar 4.7 Activity Diagram Mengelola Alat & Mengunduh QR — sisipkan diagram]
+
 ```mermaid
 flowchart TB
   subgraph A["Admin"]
@@ -552,7 +507,10 @@ flowchart TB
   s10 --> z
 ```
 
-### AD-05 Mengelola Template Form & Poin Uji — Gambar 4.8 (UC-05)
+AD-04 menunjukkan admin mengelola alat: Tambah/Ubah divalidasi dan disimpan (alat baru berstatus bagus) lalu membuka detail alat; Hapus melepas form terpasang dan menghapus alat dengan riwayat terisi tetap tersimpan; Unduh QR menampilkan QR dari ID alat dan menyimpannya sebagai file JPG.
+
+[Gambar 4.8 Activity Diagram Mengelola Template Form & Poin Uji — sisipkan diagram]
+
 ```mermaid
 flowchart TB
   subgraph A["Admin"]
@@ -606,7 +564,10 @@ flowchart TB
   s13 --> z
 ```
 
-### AD-06 Memasang Form ke Alat — Gambar 4.9 (UC-06)
+AD-05 menunjukkan admin mengelola template form: data divalidasi, gambar panduan dan template disimpan, lalu admin berpindah ke halaman Tugas untuk menambah, mengubah, atau menghapus poin uji secara berulang. Pada Hapus template, sistem melepas template dari semua alat, menghapus poin uji dan template, serta gambar yang tidak dipakai template lain.
+
+[Gambar 4.9 Activity Diagram Memasang Form ke Alat — sisipkan diagram]
+
 ```mermaid
 flowchart TB
   subgraph A["Admin"]
@@ -645,7 +606,10 @@ flowchart TB
   s8 --> z
 ```
 
-### AD-07 Membuat Daftar Pemeriksaan Harian — Gambar 4.10 (UC-07)
+AD-06 menunjukkan admin memasang atau melepas form pada alat. Pemasangan hanya diterima bila template sekategori dan belum terpasang. Pelepasan ditolak bila form sudah memiliki riwayat terisi; bila belum, form_alat beserta riwayat tertunda dihapus.
+
+[Gambar 4.10 Activity Diagram Membuat Daftar Pemeriksaan Harian — sisipkan diagram]
+
 ```mermaid
 flowchart TB
   subgraph J["Penjadwal Sistem"]
@@ -675,7 +639,10 @@ flowchart TB
   s7 --> z
 ```
 
-### AD-08 Melakukan Pemeriksaan Alat — Gambar 4.11 (UC-08)
+AD-07 menunjukkan Penjadwal Sistem menjalankan perintah pembuatan riwayat pukul 00.00 WITA. Sistem mencatat log, mengambil form_alat terpasang per 500 baris, menyisipkan riwayat tertunda pada setiap batch hingga selesai, lalu mencatat hasil (sukses) atau galat (gagal) ke log.
+
+[Gambar 4.11 Activity Diagram Melakukan Pemeriksaan Alat — sisipkan diagram]
+
 ```mermaid
 flowchart TB
   subgraph P["Petugas"]
@@ -735,7 +702,10 @@ flowchart TB
   s15 --> z
 ```
 
-### AD-09 Mengarsipkan Hasil Pemeriksaan (PDF & Google Drive) — Gambar 4.12 (UC-09)
+AD-08 menunjukkan alur pemeriksaan oleh petugas: membuka menu Scan, mengarahkan kamera ke QR, dan sistem mencari alat. Bila alat tidak ditemukan atau belum memiliki form, petugas kembali ke Scan; untuk alat X-Ray petugas memilih form. Petugas menjawab seluruh poin uji, mengisi catatan, lalu menekan Simpan. Sistem memvalidasi, menentukan status hasil, memperbarui riwayat dan status alat, menjalankan pengarsipan (UC-09), dan menampilkan pesan sukses.
+
+[Gambar 4.12 Activity Diagram Mengarsipkan Hasil Pemeriksaan (PDF & Google Drive) — sisipkan diagram]
+
 ```mermaid
 flowchart TB
   subgraph S["Sistem"]
@@ -766,7 +736,10 @@ flowchart TB
   s8 --> z
 ```
 
-### AD-10 Melihat Riwayat Pemeriksaan Pribadi — Gambar 4.13 (UC-10)
+AD-09 menunjukkan sistem membuat PDF A4 dari hasil pemeriksaan, menentukan nama file, menyimpan salinan di server, dan mengunggahnya ke Google Drive. Bila unggahan berhasil tautan file diterima; bila gagal, galat dicatat ke log dan data tetap tersimpan.
+
+[Gambar 4.13 Activity Diagram Melihat Riwayat Pemeriksaan Pribadi — sisipkan diagram]
+
 ```mermaid
 flowchart TB
   subgraph P["Petugas"]
@@ -793,7 +766,10 @@ flowchart TB
   p3 --> z
 ```
 
-### AD-11 Melihat Riwayat Pengecekan — Gambar 4.14 (UC-11)
+AD-10 menunjukkan petugas membuka Beranda sehingga sistem menampilkan riwayat milik petugas hari ini (status bukan tertunda); petugas dapat mengganti filter ke Semua dan membuka detail untuk melihat catatan.
+
+[Gambar 4.14 Activity Diagram Melihat Riwayat Pengecekan — sisipkan diagram]
+
 ```mermaid
 flowchart TB
   subgraph A["Admin"]
@@ -819,7 +795,10 @@ flowchart TB
   s4 --> z
 ```
 
-### AD-12 Melihat Dasbor — Gambar 4.15 (UC-12)
+AD-11 menunjukkan admin membuka menu Riwayat, mengetik kata kunci atau memilih filter kategori dan status, lalu sistem menampilkan tabel riwayat dengan badge status; admin membuka modal detail untuk melihat kode, alat, form, petugas, waktu, status, dan catatan.
+
+[Gambar 4.15 Activity Diagram Melihat Dasbor — sisipkan diagram]
+
 ```mermaid
 flowchart TB
   subgraph A["Admin"]
@@ -845,17 +824,14 @@ flowchart TB
   s5 --> z
 ```
 
----
+AD-12 menunjukkan admin membuka Dasbor dan memilih periode 7 atau 30 hari. Sistem menghitung jumlah alat per status, progres form hari ini, form terisi per hari, dan pengguna aktif, lalu menampilkan donat, grafik garis, dan daftar pengguna.
 
 ## 4.5 Sequence Diagram
 
-### Yang diminta format
-Actor, lifeline/object, message, urutan proses, return message. **Konsisten dengan Activity Diagram dan Use Case
-Description.** Lifeline memakai nama komponen nyata: View (Blade), Controller, FormRequest, Model, Service, Database.
-Satu sequence diagram untuk setiap use case: SD-01 … SD-12 (Gambar 4.16 … 4.27). Nama method sama dengan kode
-di `app/`.
+Setiap use case digambarkan dalam satu sequence diagram (SD-01 sampai SD-12) yang konsisten dengan activity diagram dan use case description. Lifeline memakai nama komponen nyata pada aplikasi (View Blade, Controller, FormRequest, Model, Service, dan Database), dan nama method memakai nama method pada kode di folder app/.
 
-### SD-01 Login & Logout — Gambar 4.16 (UC-01)
+[Gambar 4.16 Sequence Diagram Login & Logout — sisipkan diagram]
+
 ```mermaid
 sequenceDiagram
   actor U as Pengguna
@@ -884,7 +860,10 @@ sequenceDiagram
   C-->>U: redirect halaman login
 ```
 
-### SD-02 Mengelola Pengguna — Gambar 4.17 (UC-02)
+SD-01 menggambarkan pengguna membuka halaman login dan mengirim username serta kata sandi ke LoginController. Controller memvalidasi isian, mencari pengguna aktif pada model Pengguna, lalu mencocokkan kata sandi dengan cocokKataSandi. Bila valid, sesi dibuat dan diregenerasi lalu pengguna diarahkan ke Dasbor (admin) atau Beranda (petugas); bila tidak valid, controller kembali ke halaman login dengan pesan galat seragam. Saat Keluar, controller menghapus sesi, meregenerasi token, dan mengarahkan ke halaman login.
+
+[Gambar 4.17 Sequence Diagram Mengelola Pengguna — sisipkan diagram]
+
 ```mermaid
 sequenceDiagram
   actor A as Admin
@@ -919,7 +898,10 @@ sequenceDiagram
   C-->>A: kembali + pesan sukses
 ```
 
-### SD-03 Mengelola Kategori Alat — Gambar 4.18 (UC-03)
+SD-02 menggambarkan admin membuka menu Pengguna sehingga PenggunaController mengambil daftar pengguna dari model Pengguna (pencarian, urut nama, pagination). Pada alur Tambah, StorePenggunaRequest memvalidasi data, kata sandi di-hash dengan hashKataSandi, lalu pengguna disimpan; pada alur Ubah, UpdatePenggunaRequest memvalidasi dan kata sandi di-hash hanya bila diisi. Controller kemudian kembali dengan pesan sukses.
+
+[Gambar 4.18 Sequence Diagram Mengelola Kategori Alat — sisipkan diagram]
+
 ```mermaid
 sequenceDiagram
   actor A as Admin
@@ -957,7 +939,10 @@ sequenceDiagram
   end
 ```
 
-### SD-04 Mengelola Alat & Mengunduh QR — Gambar 4.19 (UC-04)
+SD-03 menggambarkan pengelolaan kategori dari modal Kelola Kategori. Alur Tambah/Ubah divalidasi oleh Store/UpdateKategoriAlatRequest lalu disimpan oleh KategoriAlat. Pada alur Hapus, DestroyKategoriAlatRequest memeriksa masihDipakai() untuk mewajibkan kategori tujuan; controller kemudian memindahkan alat dan template form ke kategori tujuan dan menghapus kategori dalam satu transaksi.
+
+[Gambar 4.19 Sequence Diagram Mengelola Alat & Mengunduh QR — sisipkan diagram]
+
 ```mermaid
 sequenceDiagram
   actor A as Admin
@@ -1009,7 +994,10 @@ sequenceDiagram
   end
 ```
 
-### SD-05 Mengelola Template Form & Poin Uji — Gambar 4.20 (UC-05)
+SD-04 menggambarkan pengelolaan alat oleh AlatController. Daftar alat diambil dengan pencarian, filter kategori dan status, serta pagination. Tambah dan Ubah divalidasi oleh StoreAlatRequest/UpdateAlatRequest (alat baru berstatus bagus). Hapus melepas form terpasang melalui FormAlat::lepasSebelumIndukDihapus lalu menghapus alat dalam satu transaksi. Unduh QR menampilkan detail alat yang memuat komponen qr-code (BaconQrCode) berisi ID alat, kemudian gambar QR disimpan sebagai file JPG.
+
+[Gambar 4.20 Sequence Diagram Mengelola Template Form & Poin Uji — sisipkan diagram]
+
 ```mermaid
 sequenceDiagram
   actor A as Admin
@@ -1057,9 +1045,11 @@ sequenceDiagram
     C-->>A: redirect daftar form + pesan sukses
   end
 ```
-(Ubah template dan ubah/hapus poin uji mengikuti pola yang sama dengan `PUT`/`DELETE`.)
 
-### SD-06 Memasang Form ke Alat — Gambar 4.21 (UC-06)
+SD-05 menggambarkan pengelolaan template form oleh TemplateFormController dan poin uji oleh TugasController. Saat Tambah, gambar panduan disimpan ke storage publik, template disimpan, lalu admin diarahkan ke halaman Tugas untuk menambah poin uji. Saat Hapus, template dilepas dari semua alat, poin uji dan template dihapus dalam satu transaksi, kemudian gambar yang tidak dipakai template lain dihapus. Ubah template serta ubah/hapus poin uji mengikuti pola yang sama.
+
+[Gambar 4.21 Sequence Diagram Memasang Form ke Alat — sisipkan diagram]
+
 ```mermaid
 sequenceDiagram
   actor A as Admin
@@ -1101,7 +1091,10 @@ sequenceDiagram
   end
 ```
 
-### SD-07 Membuat Daftar Pemeriksaan Harian — Gambar 4.22 (UC-07)
+SD-06 menggambarkan FormAlatController menampilkan form terpasang beserta template sekategori yang belum terpasang. Pada alur Pasang, StoreFormAlatRequest memastikan template sekategori dan belum terpasang, lalu baris form_alat dibuat. Pada alur Lepas, controller memeriksa punyaRiwayatTercatat(); bila sudah ada riwayat terisi pelepasan ditolak, bila belum maka form_alat dan riwayat tertunda dihapus dalam satu transaksi.
+
+[Gambar 4.22 Sequence Diagram Membuat Daftar Pemeriksaan Harian — sisipkan diagram]
+
 ```mermaid
 sequenceDiagram
   participant SCH as Penjadwal Sistem (Laravel Scheduler)
@@ -1129,7 +1122,10 @@ sequenceDiagram
   end
 ```
 
-### SD-08 Melakukan Pemeriksaan Alat — Gambar 4.23 (UC-08)
+SD-07 menggambarkan Penjadwal Sistem menjalankan perintah riwayat-pengecekan:generate pukul 00.00 WITA. Command GenerateRiwayatPengecekanHarian mencatat log awal, mengambil form_alat terpasang per 500 baris, menyisipkan riwayat berstatus tertunda untuk setiap form, lalu mencatat jumlah dan durasi ke log dan mengembalikan SUCCESS. Bila terjadi galat, galat dicatat ke log dan command mengembalikan FAILURE.
+
+[Gambar 4.23 Sequence Diagram Melakukan Pemeriksaan Alat — sisipkan diagram]
+
 ```mermaid
 sequenceDiagram
   actor P as Petugas
@@ -1183,7 +1179,10 @@ sequenceDiagram
   end
 ```
 
-### SD-09 Mengarsipkan Hasil Pemeriksaan (PDF & Google Drive) — Gambar 4.24 (UC-09)
+SD-08 menggambarkan alur utama petugas. Setelah halaman Scan membaca QR, PetugasController mencari alat beserta form terpasangnya; bila alat tidak ditemukan atau belum memiliki form, petugas dikembalikan ke Scan dengan pesan. Alat X-Ray menampilkan pilihan form, sedangkan alat lain langsung membuka form pertama. Saat Simpan, controller memvalidasi seluruh poin, menentukan status hasil, lalu dalam satu transaksi memperbarui atau membuat riwayat dan memperbarui status alat (X-Ray memakai sinkronkanStatusXray). Setelah transaksi selesai, UC-09 dijalankan dan petugas diarahkan kembali dengan pesan sukses.
+
+[Gambar 4.24 Sequence Diagram Mengarsipkan Hasil Pemeriksaan (PDF & Google Drive) — sisipkan diagram]
+
 ```mermaid
 sequenceDiagram
   participant C as PetugasController (simpanForm)
@@ -1209,7 +1208,10 @@ sequenceDiagram
   end
 ```
 
-### SD-10 Melihat Riwayat Pemeriksaan Pribadi — Gambar 4.25 (UC-10)
+SD-09 menggambarkan pengarsipan hasil pemeriksaan. PetugasController::simpanForm memeriksa gambar panduan, membuat PDF A4 melalui DomPDF, menyimpan salinan ke folder laporan-pdf, lalu mengunggahnya melalui GoogleDriveService ke Google Drive. Bila unggahan berhasil, tautan file diterima; bila gagal, galat dicatat ke log tanpa membatalkan data pemeriksaan.
+
+[Gambar 4.25 Sequence Diagram Melihat Riwayat Pemeriksaan Pribadi — sisipkan diagram]
+
 ```mermaid
 sequenceDiagram
   actor P as Petugas
@@ -1231,7 +1233,10 @@ sequenceDiagram
   V-->>P: kartu riwayat (detail catatan bisa dibuka)
 ```
 
-### SD-11 Melihat Riwayat Pengecekan — Gambar 4.26 (UC-11)
+SD-10 menggambarkan petugas membuka Beranda. PetugasController mengambil riwayat milik pengguna yang login dengan status selain tertunda, menerapkan filter hari ini bila filter bukan semua, mengurutkan dari yang terbaru, lalu menampilkan kartu riwayat.
+
+[Gambar 4.26 Sequence Diagram Melihat Riwayat Pengecekan — sisipkan diagram]
+
 ```mermaid
 sequenceDiagram
   actor A as Admin
@@ -1255,7 +1260,10 @@ sequenceDiagram
   V-->>A: modal detail (kode(), alat, form, petugas, waktu, status, catatan)
 ```
 
-### SD-12 Melihat Dasbor — Gambar 4.27 (UC-12)
+SD-11 menggambarkan admin membuka menu Riwayat. RiwayatPengecekanController menerapkan pencarian serta filter kategori dan status pada model RiwayatPengecekan dengan pagination 25 baris, mengambil daftar kategori untuk filter, lalu menampilkan tabel; detail riwayat dibuka melalui modal.
+
+[Gambar 4.27 Sequence Diagram Melihat Dasbor — sisipkan diagram]
+
 ```mermaid
 sequenceDiagram
   actor A as Admin
@@ -1283,27 +1291,13 @@ sequenceDiagram
   V-->>A: donat, grafik garis, daftar pengguna
 ```
 
----
+SD-12 menggambarkan DasborController menghitung jumlah alat per status, progres form hari ini (tertunda, bagus, kurang_bagus), jumlah form terisi per hari selama periode 7 atau 30 hari, dan lima pengguna aktif, lalu menampilkan donat, grafik garis, dan daftar pengguna.
 
 ## 4.6 Class Diagram
 
-### Yang diminta format
-Nama class, atribut, method (bila perlu), relasi, multiplicity, generalization bila ada. **Konsisten dengan KF,
-Use Case, Activity, Sequence, dan ERD.** Jangan hanya menyalin tabel database — tampilkan juga operasi.
+Class diagram disusun dari kode pada folder app/ dalam tiga gambar agar mudah dibaca: Gambar 4.28 memuat class entitas (model), Gambar 4.29 memuat class kontrol, penjadwal, dan layanan, dan Gambar 4.30 memuat class validasi (FormRequest). Atribut class entitas memakai nama kolom tabel (termasuk kolom FK seperti id_kategori_alat) sehingga sama dengan ERD pada BAB V.
 
-Class diagram disusun dari kode di `app/` dalam tiga gambar agar terbaca:
-
-| Gambar | Isi | Sumber kode |
-| --- | --- | --- |
-| 4.28 | Class entitas (domain) dan relasinya | `app/Models/*` |
-| 4.29 | Class kontrol, penjadwal, dan layanan | `app/Http/Controllers/*`, `app/Console/Commands/*`, `app/Services/*` |
-| 4.30 | Class validasi (FormRequest) | `app/Http/Requests/*` |
-
-Atribut entitas memakai nama kolom tabel (termasuk kolom FK seperti `id_kategori_alat`) sehingga sama dengan ERD di BAB V.
-Class `User` bawaan Laravel tidak dipakai sistem dan tidak digambar. Konstanta (`DAFTAR_STATUS`, `DAFTAR_PERAN`,
-`JUMLAH_PER_HALAMAN`, `UKURAN_CHUNK`) dan scope (`terpasang`, `tercatat`) dijelaskan di tabel setelah diagram.
-
-### Gambar 4.28 — Class Entitas (Model)
+[Gambar 4.28 Class Diagram Entitas (Model) — sisipkan diagram]
 
 ```mermaid
 classDiagram
@@ -1388,27 +1382,20 @@ classDiagram
   Pengguna "0..1" --> "0..*" RiwayatPengecekan : mengisi
 ```
 
-Penjelasan yang perlu ditulis:
-- Semua entitas adalah model Eloquent (`Illuminate\Database\Eloquent\Model`); `Pengguna` turunan `Authenticatable`
-  agar dapat dipakai untuk login.
-- `FormAlat` adalah kelas asosiasi Alat ↔ TemplateForm (banyak-ke-banyak), sekaligus induk tugas harian
-  (`RiwayatPengecekan`). Pasangan (`id_alat`, `id_template_form`) unik.
-- Multiplicity `0..1` pada sisi induk `Alat`, `TemplateForm`, `FormAlat`, dan `Pengguna` mengikuti FK yang boleh
-  kosong (`nullOnDelete`): riwayat tetap ada walau alat, form, atau pengguna dihapus. Ini sama dengan `|o--o{` di ERD.
-- `Tugas` adalah komposisi dari `TemplateForm` (kolom `id_template_form` tidak boleh kosong). Template baru boleh belum
-  punya poin uji, sehingga multiplicity `0..*`.
-- `Alat.riwayatPengecekan()` adalah relasi turunan melalui `FormAlat` (`HasManyThrough`), sehingga tidak digambar
-  sebagai asosiasi tersendiri.
-- Generalization: peran Admin/Petugas **tidak** dibuat subclass; cukup atribut `peran` di `Pengguna` (satu tabel).
+Semua entitas adalah model Eloquent; Pengguna merupakan turunan Authenticatable agar dapat dipakai untuk login. FormAlat adalah kelas asosiasi antara Alat dan TemplateForm (banyak-ke-banyak) sekaligus induk daftar pemeriksaan harian (RiwayatPengecekan); pasangan (id_alat, id_template_form) bersifat unik. Multiplicity 0..1 pada sisi induk Alat, TemplateForm, FormAlat, dan Pengguna mengikuti FK yang boleh kosong (nullOnDelete), sehingga riwayat tetap ada walau alat, form, atau pengguna dihapus; hal ini sama dengan notasi |o--o{ pada ERD. Tugas merupakan komposisi dari TemplateForm karena kolom id_template_form tidak boleh kosong. Relasi riwayat dari Alat bersifat turunan melalui FormAlat (HasManyThrough) sehingga tidak digambar sebagai asosiasi tersendiri. Peran Admin dan Petugas tidak dibuat sebagai subclass; cukup atribut peran pada Pengguna.
+
+Konstanta dan scope pada class entitas dijelaskan pada Tabel 4.14.
+
+**Tabel 4.14 Konstanta dan Scope pada Class Entitas**
 
 | Class | Konstanta / scope | Fungsi |
 | --- | --- | --- |
-| `Alat` | `DAFTAR_STATUS` (`bagus`, `perlu_perbaikan`) | Label dan warna badge status alat |
-| `Pengguna` | `DAFTAR_PERAN` (`admin`, `petugas`) | Daftar peran yang sah |
-| `RiwayatPengecekan` | `DAFTAR_STATUS` (`bagus`, `kurang_bagus`, `tertunda`, `terlewati`); scope `tercatat` | Status riwayat; `tercatat` = status selain `tertunda` |
-| `FormAlat` | scope `terpasang` | Baris yang `id_alat` dan `id_template_form`-nya belum kosong |
+| Alat | DAFTAR_STATUS (bagus, perlu_perbaikan) | Label dan warna badge status alat |
+| Pengguna | DAFTAR_PERAN (admin, petugas) | Daftar peran yang sah |
+| RiwayatPengecekan | DAFTAR_STATUS (bagus, kurang_bagus, tertunda, terlewati); scope tercatat | Status riwayat; tercatat berarti status selain tertunda |
+| FormAlat | scope terpasang | Baris yang id_alat dan id_template_form-nya belum kosong |
 
-### Gambar 4.29 — Class Kontrol, Penjadwal, dan Layanan
+[Gambar 4.29 Class Diagram Kontrol, Penjadwal, dan Layanan — sisipkan diagram]
 
 ```mermaid
 classDiagram
@@ -1530,22 +1517,9 @@ classDiagram
   GenerateRiwayatPengecekanHarian ..> RiwayatPengecekan
 ```
 
-Penjelasan yang perlu ditulis:
-- Semua controller adalah turunan `Controller` (generalization); `JUMLAH_PER_HALAMAN` = 25 baris per halaman dipakai
-  controller admin yang memakai pagination.
-- Garis putus-putus `..>` adalah relasi *dependency*: controller memakai model, tidak menyimpannya sebagai atribut.
-  Class entitas pada gambar ini sama dengan Gambar 4.28.
-- `GenerateRiwayatPengecekanHarian` adalah turunan `Illuminate\Console\Command`, dipicu aktor Penjadwal Sistem
-  (UC-07) lewat `routes/console.php`, bukan lewat HTTP.
-- `GoogleDriveService` adalah satu-satunya class yang berhubungan dengan aktor Google Drive (UC-09); `Pdf` adalah
-  facade pustaka DomPDF (`barryvdh/laravel-dompdf`).
-- Kode QR (UC-04) dibuat oleh komponen Blade `resources/views/components/qr-code.blade.php` dengan pustaka
-  `bacon/bacon-qr-code`, sehingga tidak menjadi class di `app/`. Pemindaian QR (UC-08a) dilakukan di browser oleh
-  `html5-qrcode`, lalu diteruskan ke `PetugasController::cekAlat`.
-- Autentikasi memakai guard bawaan Laravel (`Auth`) dan middleware `auth` pada rute petugas; belum ada middleware
-  peran untuk rute admin (lihat catatan KNF-02 di BAB II).
+Semua controller adalah turunan Controller (generalization); konstanta JUMLAH_PER_HALAMAN bernilai 25 baris per halaman dan dipakai controller admin yang memakai pagination. Garis putus-putus pada diagram adalah relasi dependency: controller memakai model tanpa menyimpannya sebagai atribut. GenerateRiwayatPengecekanHarian adalah turunan Illuminate\Console\Command yang dipicu aktor Penjadwal Sistem (UC-07) melalui routes/console.php, bukan melalui HTTP. GoogleDriveService adalah satu-satunya class yang berhubungan dengan aktor Google Drive (UC-09), sedangkan Pdf adalah facade pustaka DomPDF (barryvdh/laravel-dompdf). Kode QR (UC-04) dibuat oleh komponen Blade qr-code dengan pustaka bacon/bacon-qr-code sehingga tidak menjadi class pada folder app/; pemindaian QR (UC-08a) dilakukan di browser oleh html5-qrcode lalu diteruskan ke PetugasController::cekAlat.
 
-### Gambar 4.30 — Class Validasi (FormRequest)
+[Gambar 4.30 Class Diagram Validasi (FormRequest) — sisipkan diagram]
 
 ```mermaid
 classDiagram
@@ -1594,32 +1568,34 @@ classDiagram
   FormAlatController ..> StoreFormAlatRequest
 ```
 
-Penjelasan yang perlu ditulis: setiap class `*Request` mewarisi `FormRequest` dan hanya berisi aturan validasi
-(`rules()`) dan pesan galat Bahasa Indonesia (`messages()`). Validasi login dan checklist petugas ditulis langsung di
-`LoginController::login` dan `PetugasController::simpanForm` (tanpa FormRequest).
+Setiap class *Request mewarisi FormRequest dan hanya berisi aturan validasi (rules) serta pesan galat berbahasa Indonesia (messages). Validasi login dan checklist petugas ditulis langsung pada LoginController::login dan PetugasController::simpanForm.
 
----
+## 4.7 Keterlacakan Antar-Model
 
-## 4.7 Keterlacakan Antar-Model (tabel penutup BAB IV)
+Setiap baris pada Tabel 4.15 adalah satu rantai penuh dari kebutuhan fungsional sampai class terkait. Tidak ada kebutuhan fungsional tanpa use case dan tidak ada diagram yang berdiri sendiri tanpa kebutuhan fungsional.
 
-Setiap baris adalah satu rantai penuh. Tidak ada KF tanpa use case, tidak ada diagram tanpa KF.
+Kebutuhan keamanan KNF-03, KNF-04, KNF-05, dan KNF-06 bagian (c) belum digambar pada use case, activity, sequence, maupun class diagram karena belum diimplementasikan. Bila nanti dibuat, model yang terdampak adalah UC-01, AD-01, dan SD-01 (batas percobaan login); seluruh activity dan sequence diagram admin dan petugas (pemeriksaan login dan peran); UC-08, AD-08, dan SD-08 (ID ter-hash dan pencegahan pengiriman ganda); serta Gambar 4.29 (middleware peran dan pembatas percobaan login).
+
+**Tabel 4.15 Keterlacakan Antar-Model**
 
 | KF | Use Case | Activity (Gambar) | Sequence (Gambar) | Class terlibat |
 | --- | --- | --- | --- | --- |
-| KF-01 Login & Logout | UC-01 | AD-01 (4.4) | SD-01 (4.16) | `LoginController`, `Pengguna` |
-| KF-02 Mengelola Pengguna | UC-02 | AD-02 (4.5) | SD-02 (4.17) | `PenggunaController`, `StorePenggunaRequest`, `UpdatePenggunaRequest`, `Pengguna` |
-| KF-03 Mengelola Kategori Alat | UC-03 | AD-03 (4.6) | SD-03 (4.18) | `KategoriAlatController`, `Store/Update/DestroyKategoriAlatRequest`, `KategoriAlat`, `Alat`, `TemplateForm` |
-| KF-04 Mengelola Alat & Mengunduh QR | UC-04 | AD-04 (4.7) | SD-04 (4.19) | `AlatController`, `StoreAlatRequest`, `UpdateAlatRequest`, `Alat`, `KategoriAlat`, `FormAlat`, komponen `qr-code` |
-| KF-05 Mengelola Template Form & Poin Uji | UC-05 | AD-05 (4.8) | SD-05 (4.20) | `TemplateFormController`, `TugasController`, `Store/UpdateTemplateFormRequest`, `Store/UpdateTugasRequest`, `TemplateForm`, `Tugas`, `KategoriAlat`, `FormAlat` |
-| KF-06 Memasang Form ke Alat | UC-06 | AD-06 (4.9) | SD-06 (4.21) | `FormAlatController`, `StoreFormAlatRequest`, `FormAlat`, `Alat`, `TemplateForm` |
-| KF-07 Membuat Daftar Pemeriksaan Harian | UC-07 | AD-07 (4.10) | SD-07 (4.22) | `GenerateRiwayatPengecekanHarian`, `FormAlat`, `RiwayatPengecekan` |
-| KF-08 Melakukan Pemeriksaan Alat | UC-08 (+ UC-08a, UC-08b) | AD-08 (4.11) | SD-08 (4.23) | `PetugasController`, `Alat`, `KategoriAlat`, `FormAlat`, `TemplateForm`, `Tugas`, `RiwayatPengecekan`, `Pengguna` |
-| KF-09 Mengarsipkan Hasil Pemeriksaan (PDF & Google Drive) | UC-09 | AD-09 (4.12) | SD-09 (4.24) | `PetugasController::simpanForm`, `Pdf` (DomPDF), `GoogleDriveService`, `RiwayatPengecekan`, `TemplateForm` |
-| KF-10 Melihat Riwayat Pemeriksaan Pribadi | UC-10 | AD-10 (4.13) | SD-10 (4.25) | `PetugasController::beranda`, `RiwayatPengecekan`, `FormAlat`, `Alat`, `TemplateForm`, `Pengguna` |
-| KF-11 Melihat Riwayat Pengecekan | UC-11 | AD-11 (4.14) | SD-11 (4.26) | `RiwayatPengecekanController`, `RiwayatPengecekan`, `FormAlat`, `Alat`, `TemplateForm`, `KategoriAlat` |
-| KF-12 Melihat Dasbor | UC-12 | AD-12 (4.15) | SD-12 (4.27) | `DasborController`, `Alat`, `RiwayatPengecekan`, `Pengguna` |
+| KF-01 Login & Logout | UC-01 | AD-01 (Gambar 4.4) | SD-01 (Gambar 4.16) | LoginController, Pengguna |
+| KF-02 Mengelola Pengguna | UC-02 | AD-02 (Gambar 4.5) | SD-02 (Gambar 4.17) | PenggunaController, StorePenggunaRequest, UpdatePenggunaRequest, Pengguna |
+| KF-03 Mengelola Kategori Alat | UC-03 | AD-03 (Gambar 4.6) | SD-03 (Gambar 4.18) | KategoriAlatController, Store/Update/DestroyKategoriAlatRequest, KategoriAlat, Alat, TemplateForm |
+| KF-04 Mengelola Alat & Mengunduh QR | UC-04 | AD-04 (Gambar 4.7) | SD-04 (Gambar 4.19) | AlatController, StoreAlatRequest, UpdateAlatRequest, Alat, KategoriAlat, FormAlat, komponen qr-code |
+| KF-05 Mengelola Template Form & Poin Uji | UC-05 | AD-05 (Gambar 4.8) | SD-05 (Gambar 4.20) | TemplateFormController, TugasController, Store/UpdateTemplateFormRequest, Store/UpdateTugasRequest, TemplateForm, Tugas, KategoriAlat, FormAlat |
+| KF-06 Memasang Form ke Alat | UC-06 | AD-06 (Gambar 4.9) | SD-06 (Gambar 4.21) | FormAlatController, StoreFormAlatRequest, FormAlat, Alat, TemplateForm |
+| KF-07 Membuat Daftar Pemeriksaan Harian | UC-07 | AD-07 (Gambar 4.10) | SD-07 (Gambar 4.22) | GenerateRiwayatPengecekanHarian, FormAlat, RiwayatPengecekan |
+| KF-08 Melakukan Pemeriksaan Alat | UC-08 (+ UC-08a, UC-08b) | AD-08 (Gambar 4.11) | SD-08 (Gambar 4.23) | PetugasController, Alat, KategoriAlat, FormAlat, TemplateForm, Tugas, RiwayatPengecekan, Pengguna |
+| KF-09 Mengarsipkan Hasil Pemeriksaan (PDF & Google Drive) | UC-09 | AD-09 (Gambar 4.12) | SD-09 (Gambar 4.24) | PetugasController::simpanForm, Pdf (DomPDF), GoogleDriveService, RiwayatPengecekan, TemplateForm |
+| KF-10 Melihat Riwayat Pemeriksaan Pribadi | UC-10 | AD-10 (Gambar 4.13) | SD-10 (Gambar 4.25) | PetugasController::beranda, RiwayatPengecekan, FormAlat, Alat, TemplateForm, Pengguna |
+| KF-11 Melihat Riwayat Pengecekan | UC-11 | AD-11 (Gambar 4.14) | SD-11 (Gambar 4.26) | RiwayatPengecekanController, RiwayatPengecekan, FormAlat, Alat, TemplateForm, KategoriAlat |
+| KF-12 Melihat Dasbor | UC-12 | AD-12 (Gambar 4.15) | SD-12 (Gambar 4.27) | DasborController, Alat, RiwayatPengecekan, Pengguna |
 
-Keterlacakan aktor:
+Keterlacakan aktor terhadap use case ditunjukkan pada Tabel 4.16. Nama use case, nama activity diagram, dan judul sequence diagram sama persis dengan nama kebutuhan fungsional, sedangkan atribut class sama dengan kolom ERD pada BAB V.
+
+**Tabel 4.16 Keterlacakan Aktor terhadap Use Case**
 
 | Aktor | Use case yang diikuti |
 | --- | --- |
@@ -1627,10 +1603,3 @@ Keterlacakan aktor:
 | Petugas | UC-01, UC-08 (UC-08a, UC-08b), UC-10 |
 | Penjadwal Sistem | UC-07 |
 | Google Drive | UC-09 |
-
-### Catatan konsistensi
-- Nama use case, nama activity, dan judul sequence **sama persis** dengan nama KF.
-- Atribut class sama dengan kolom ERD di BAB V (nama Bahasa Indonesia, mis. `dicek_pada`, bukan `checked_at`).
-- Status di diagram: hasil = `bagus | kurang_bagus | tertunda` (sebut `terlewati` hanya sebagai nilai yang
-  disiapkan, bukan proses); status alat = `bagus | perlu_perbaikan`.
-- Jika ada perubahan kode pada controller/model, perbarui Gambar 4.28–4.30 dan tabel di atas bersama-sama.

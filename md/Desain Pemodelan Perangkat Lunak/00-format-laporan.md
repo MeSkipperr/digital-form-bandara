@@ -1,8 +1,11 @@
 # Format Laporan — SKPL Sistem Informasi Monitoring Peralatan Keamanan Penerbangan (Digital Form Bandara)
 
-> **Cara memakai file ini.** Ini kerangka laporan sesuai *Format laporan MK Desain PL dan Rubrik penilaian.docx*.
-> Setiap subbab berisi instruksi singkat dalam `> [isi: ...]` dan tautan ke file analisis bab yang berisi konteks
-> dan draf isi. Ganti setiap blok `[isi: ...]` dengan tulisan akhir, lalu salin ke dokumen Word.
+> **Cara memakai file ini.** Ini kerangka laporan sesuai *Format laporan MK Desain PL dan Rubrik penilaian.docx* beserta
+> checklist rubrik. Isi akhir laporan sudah tersedia di file per bab di bawah, dengan format yang sama seperti dokumen
+> Google Docs (judul bab bernomor, tabel dan gambar bernomor). Pada file bab, setiap baris
+> `[Gambar x.y ... — sisipkan diagram]` diikuti kode sumber diagram (Mermaid atau teks) untuk dibuat menjadi gambar.
+> Setiap perubahan isi dilakukan di Google Docs dan file bab secara bersamaan. Halaman awal ada di
+> [00-halaman-awal.md](00-halaman-awal.md); Daftar Pustaka dan Lampiran ada di akhir [bab-8-penutup.md](bab-8-penutup.md).
 >
 > | Bab | File analisis |
 > | --- | --- |
@@ -88,17 +91,22 @@
 | --- | --- | --- |
 | KNF-01 | Keamanan | [isi] |
 | KNF-02 | Keamanan | [isi] |
-| KNF-03 | Keamanan | [isi] |
-| KNF-04 | Reliability | [isi] |
-| KNF-05 | Reliability | [isi] |
-| KNF-06 | Reliability | [isi] |
-| KNF-07 | Performance | [isi] |
-| KNF-08 | Performance | [isi] |
-| KNF-09 | Usability | [isi] |
-| KNF-10 | Usability | [isi] |
-| KNF-11 | Compatibility | [isi] |
-| KNF-12 | Maintainability | [isi] |
-| KNF-13 | Lingkungan (HW/SW) | [isi] |
+| KNF-03 | Keamanan (proteksi rute per peran) | [isi] |
+| KNF-04 | Keamanan (batas percobaan login) | [isi] |
+| KNF-05 | Keamanan (hash ID di URL) | [isi] |
+| KNF-06 | Keamanan, Reliability (validasi & cegah kirim ganda checklist) | [isi] |
+| KNF-07 | Reliability | [isi] |
+| KNF-08 | Reliability | [isi] |
+| KNF-09 | Reliability | [isi] |
+| KNF-10 | Performance | [isi] |
+| KNF-11 | Performance | [isi] |
+| KNF-12 | Usability | [isi] |
+| KNF-13 | Usability | [isi] |
+| KNF-14 | Compatibility | [isi] |
+| KNF-15 | Maintainability | [isi] |
+| KNF-16 | Lingkungan (HW/SW) | [isi] |
+
+> Tabel akhir memiliki kolom tambahan **KF terkait** dan **Cara Pemeriksaan**, dan KNF dikelompokkan menurut kategori.
 
 ---
 
