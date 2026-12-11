@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Alat;
 use App\Models\FormAlat;
 use App\Models\KategoriAlat;
+use App\Models\Pengguna;
 use App\Models\RiwayatPengecekan;
 use App\Models\TemplateForm;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -19,6 +20,7 @@ class AlatControllerTest extends TestCase
         parent::setUp();
 
         $this->withoutVite();
+        $this->actingAs(Pengguna::factory()->admin()->create(['id' => 'admin-uji']));
     }
 
     public function test_index_lists_alat_with_the_design_content(): void
@@ -156,11 +158,47 @@ class AlatControllerTest extends TestCase
             ->assertOk()
             ->assertSee('data-nilai-asli="'.e($nilaiAsli).'"', false);
 
-        $halamanDaftar = $this->get(route('admin.alat.index'))
-            ->assertOk()
-            ->assertSee('data-nilai-asli="'.e($nilaiAsli).'"', false);
+        $halamanDaftar = $this->get(route('admin.alat.index'))->assertOk();
 
-        $this->assertSame(1, substr_count($halamanDaftar->getContent(), 'data-nilai-asli'), 'Only the Ubah form compares against saved values, not Tambah.');
+        $this->assertSame(1, substr_count($halamanDaftar->getContent(), 'data-nilai-asli'), 'The list has one shared Ubah form; Tambah never compares against saved values.');
+    }
+
+    public function test_list_rows_carry_the_values_for_the_shared_ubah_and_hapus_modals(): void
+    {
+        $alat = Alat::factory()->create(['id' => 'XRAY-01', 'model' => 'Xray Pro', 'lokasi' => 'Lobi']);
+        $dataUbah = json_encode(['id' => 'XRAY-01', 'id_kategori_alat' => $alat->id_kategori_alat, 'model' => 'Xray Pro', 'lokasi' => 'Lobi', 'url' => route('admin.alat.update', $alat)]);
+        $dataHapus = json_encode(['id' => 'XRAY-01', 'riwayat' => 0, 'url' => route('admin.alat.destroy', $alat)]);
+
+        $halaman = $this->get(route('admin.alat.index'))
+            ->assertOk()
+            ->assertSee('data-ubah-alat="'.e($dataUbah).'"', false)
+            ->assertSee('data-hapus-alat="'.e($dataHapus).'"', false);
+
+        $this->assertSame(1, substr_count($halaman->getContent(), 'id="modal-ubah-alat"'));
+        $this->assertSame(1, substr_count($halaman->getContent(), 'id="modal-hapus-alat"'));
+        $this->assertSame(3, substr_count($halaman->getContent(), 'data-kategori-daftar data-url'), 'Kategori lists exist only in Tambah, the shared Ubah and Kelola Kategori, not once per row.');
+    }
+
+    public function test_failed_ubah_from_the_list_reopens_the_shared_modal_for_that_alat(): void
+    {
+        $alat = Alat::factory()->create(['id' => 'XRAY-01', 'model' => 'Model Lama']);
+        Alat::factory()->create(['id' => 'XRAY-02']);
+
+        $this->from(route('admin.alat.index'))
+            ->followingRedirects()
+            ->put(route('admin.alat.update', $alat), [
+                '_form' => 'ubah-alat-XRAY-01',
+                'id' => 'XRAY-02',
+                'id_kategori_alat' => $alat->id_kategori_alat,
+                'model' => 'Model Diketik',
+            ])
+            ->assertOk()
+            ->assertSee('data-buka-ulang', false)
+            ->assertSee('action="'.route('admin.alat.update', $alat).'"', false)
+            ->assertSee('value="XRAY-02"', false)
+            ->assertSee('name="_form" value="ubah-alat-XRAY-01"', false)
+            ->assertSeeText('ID alat ini sudah dipakai.')
+            ->assertDontSee('role="alert"', false);
     }
 
     public function test_update_keeping_the_same_id_changes_the_other_fields(): void
@@ -249,14 +287,15 @@ class AlatControllerTest extends TestCase
         $this->assertDatabaseHas('riwayat_pengecekan', ['id' => $riwayat->id, 'id_form_alat' => $formAlat->id]);
     }
 
-    public function test_hapus_modal_tells_that_filled_riwayat_is_kept(): void
+    public function test_hapus_row_tells_how_many_filled_riwayat_are_kept(): void
     {
         $alat = Alat::factory()->create(['id' => 'XRAY-01']);
         RiwayatPengecekan::factory()->for(FormAlat::factory()->for($alat))->kurangBagus()->create();
+        $dataHapus = json_encode(['id' => 'XRAY-01', 'riwayat' => 1, 'url' => route('admin.alat.destroy', $alat)]);
 
         $this->get(route('admin.alat.index'))
             ->assertOk()
-            ->assertSeeText('Alat XRAY-01 sudah memiliki 1 riwayat pengecekan. Riwayat tetap tersimpan, tetapi data alatnya akan kosong.');
+            ->assertSee('data-hapus-alat="'.e($dataHapus).'"', false);
     }
 
     public function test_tambah_modal_posts_a_new_alat_even_when_the_table_has_rows(): void

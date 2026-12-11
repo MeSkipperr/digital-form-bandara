@@ -4,29 +4,35 @@
     The hidden `_form` key tells which modal was submitted: after a validation error only that form gets the old
     input and the error messages, and app.js reopens its modal ([data-buka-ulang]).
 
+    On the list page one shared Ubah form serves every row ($bersama): app.js fills it from the clicked row's
+    [data-ubah-alat], so $alat is only set there when a failed Ubah must be shown again with its old input.
+
     @var \App\Models\Alat|null $alat
+    @var bool $bersama
     @var \Illuminate\Support\Collection<int, \App\Models\KategoriAlat> $daftarKategori
 --}}
 @php
     $alat ??= null;
-    $kunciForm = $alat ? 'ubah-alat-'.$alat->id : 'tambah-alat';
+    $bersama ??= false;
+    $mengubah = $alat !== null || $bersama;
+    $kunciForm = $alat ? 'ubah-alat-'.$alat->id : ($bersama ? 'ubah-alat' : 'tambah-alat');
     $formAktif = old('_form') === $kunciForm;
     $galat = fn (string $kolom): ?string => $formAktif ? $errors->first($kolom) : null;
 @endphp
 
 <form
     method="post"
-    action="{{ $alat ? route('admin.alat.update', $alat) : route('admin.alat.store') }}"
+    action="{{ $alat ? route('admin.alat.update', $alat) : ($bersama ? '' : route('admin.alat.store')) }}"
     class="flex flex-col gap-4"
     @if ($formAktif && $errors->any()) data-buka-ulang @endif
-    @if ($alat)
-        data-nilai-asli="{{ json_encode(['id' => $alat->id, 'id_kategori_alat' => $alat->id_kategori_alat, 'model' => $alat->model, 'lokasi' => $alat->lokasi]) }}"
+    @if ($mengubah)
+        data-nilai-asli="{{ json_encode($alat ? ['id' => $alat->id, 'id_kategori_alat' => $alat->id_kategori_alat, 'model' => $alat->model, 'lokasi' => $alat->lokasi] : ['id' => '', 'id_kategori_alat' => '', 'model' => '', 'lokasi' => '']) }}"
     @else
         data-nilai-awal="{{ json_encode(['id' => '', 'id_kategori_alat' => '', 'model' => '', 'lokasi' => '']) }}"
     @endif
 >
     @csrf
-    @if ($alat)
+    @if ($mengubah)
         @method('put')
     @endif
     <input type="hidden" name="_form" value="{{ $kunciForm }}">

@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Alat;
 use App\Models\KategoriAlat;
+use App\Models\Pengguna;
 use App\Models\TemplateForm;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -11,6 +12,13 @@ use Tests\TestCase;
 class KategoriAlatControllerTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->actingAs(Pengguna::factory()->admin()->create(['id' => 'admin-uji']));
+    }
 
     public function test_store_creates_kategori_and_returns_it_as_json(): void
     {

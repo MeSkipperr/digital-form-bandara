@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Pengguna;
 use App\Models\TemplateForm;
 use App\Models\Tugas;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -16,6 +17,7 @@ class TugasControllerTest extends TestCase
         parent::setUp();
 
         $this->withoutVite();
+        $this->actingAs(Pengguna::factory()->admin()->create(['id' => 'admin-uji']));
     }
 
     public function test_index_lists_the_tasks_of_the_form(): void

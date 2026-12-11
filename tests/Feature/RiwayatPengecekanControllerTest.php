@@ -21,6 +21,7 @@ class RiwayatPengecekanControllerTest extends TestCase
         parent::setUp();
 
         $this->withoutVite();
+        $this->actingAs(Pengguna::factory()->admin()->create(['id' => 'admin-uji']));
     }
 
     public function test_index_lists_riwayat_with_the_design_content(): void
@@ -37,7 +38,7 @@ class RiwayatPengecekanControllerTest extends TestCase
                 'Inspeksi Alat / Riwayat', 'Riwayat Pengecekan', 'Waktu Pengecekan', 'Di Cek Oleh',
                 '14/11/2026 09:20', 'Bagus', 'Form Xray Atas', 'XRAY-01', 'Xray Pro Max', 'Pengecekan rutin selesai.', 'yoga001', 'Detail',
                 'Detail Riwayat Pengecekan', 'CHK-20261114-', 'Informasi Pengecekan', 'XRAY-01 — Xray Pro Max',
-                'Dokumentasi Gambar', 'Belum ada dokumentasi gambar.', 'Tutup', 'Lihat Detail Alat',
+                'Gambar Form', 'Belum ada gambar form.', 'Tutup', 'Lihat Detail Alat',
                 'Menampilkan 1 dari 1 catatan riwayat',
             ]);
     }
@@ -52,7 +53,7 @@ class RiwayatPengecekanControllerTest extends TestCase
         $this->get(route('admin.riwayat.index'))
             ->assertOk()
             ->assertSee(Storage::disk('public')->url('template-form/ETD.jpeg'))
-            ->assertDontSeeText('Belum ada dokumentasi gambar.');
+            ->assertDontSeeText('Belum ada gambar form.');
     }
 
     public function test_pending_riwayat_without_petugas_still_renders(): void

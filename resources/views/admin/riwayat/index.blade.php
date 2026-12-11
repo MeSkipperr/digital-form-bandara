@@ -91,13 +91,13 @@
                     </div>
                 </dl>
 
-                <h3 class="mt-8 text-sm font-bold text-primary-dark">Dokumentasi Gambar</h3>
+                <h3 class="mt-8 text-sm font-bold text-primary-dark">Gambar Form</h3>
                 <div class="mt-3 aspect-video rounded-lg bg-primary-dark p-3 sm:aspect-auto sm:h-54">
                     <div class="flex size-full items-center justify-center overflow-hidden rounded-md border border-dashed border-sidebar-muted">
                         @if ($urlGambar)
-                            <x-zoomable-image :src="$urlGambar" alt="Dokumentasi {{ $judul }}" class="size-full object-contain" />
+                            <x-zoomable-image :src="$urlGambar" alt="Gambar Form {{ $judul }}" class="size-full object-contain" />
                         @else
-                            <p class="text-sm text-sidebar-muted">Belum ada dokumentasi gambar.</p>
+                            <p class="text-sm text-sidebar-muted">Belum ada gambar form.</p>
                         @endif
                     </div>
                 </div>

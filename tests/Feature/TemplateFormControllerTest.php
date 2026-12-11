@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Alat;
 use App\Models\FormAlat;
 use App\Models\KategoriAlat;
+use App\Models\Pengguna;
 use App\Models\RiwayatPengecekan;
 use App\Models\TemplateForm;
 use App\Models\Tugas;
@@ -22,6 +23,7 @@ class TemplateFormControllerTest extends TestCase
         parent::setUp();
 
         $this->withoutVite();
+        $this->actingAs(Pengguna::factory()->admin()->create(['id' => 'admin-uji']));
         Storage::fake('public');
     }
 

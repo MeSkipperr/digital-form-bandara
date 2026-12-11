@@ -41,8 +41,15 @@
                             <td class="px-6 text-right">
                                 <x-action-menu>
                                     <x-action-menu.item :href="route('admin.alat.show', $alat)">Detail</x-action-menu.item>
-                                    <x-action-menu.item data-modal-open="modal-ubah-alat-{{ $alat->id }}">Ubah</x-action-menu.item>
-                                    <x-action-menu.item danger data-modal-open="modal-hapus-alat-{{ $alat->id }}">Hapus</x-action-menu.item>
+                                    <x-action-menu.item
+                                        data-modal-open="modal-ubah-alat"
+                                        :data-ubah-alat="json_encode(['id' => $alat->id, 'id_kategori_alat' => $alat->id_kategori_alat, 'model' => $alat->model, 'lokasi' => $alat->lokasi, 'url' => route('admin.alat.update', $alat)])"
+                                    >Ubah</x-action-menu.item>
+                                    <x-action-menu.item
+                                        danger
+                                        data-modal-open="modal-hapus-alat"
+                                        :data-hapus-alat="json_encode(['id' => $alat->id, 'riwayat' => $alat->riwayat_tercatat_count, 'url' => route('admin.alat.destroy', $alat)])"
+                                    >Hapus</x-action-menu.item>
                                 </x-action-menu>
                             </td>
                         </tr>
@@ -63,23 +70,22 @@
             @include('admin.alat.partials.form-alat', ['alat' => null])
         </x-modal>
 
-        @foreach ($daftarAlat as $alat)
-            <x-modal id="modal-ubah-alat-{{ $alat->id }}" title="Ubah Alat">
-                @include('admin.alat.partials.form-alat', ['alat' => $alat])
-            </x-modal>
-            <x-modal id="modal-hapus-alat-{{ $alat->id }}" title="Hapus Alat" description="Alat {{ $alat->id }} akan dihapus permanen.">
-                @if ($alat->riwayat_tercatat_count > 0)
-                    <x-danger-alert>Alat {{ $alat->id }} sudah memiliki {{ $alat->riwayat_tercatat_count }} riwayat pengecekan. Riwayat tetap tersimpan, tetapi data alatnya akan kosong.</x-danger-alert>
-                @endif
+        <x-modal id="modal-ubah-alat" title="Ubah Alat">
+            @include('admin.alat.partials.form-alat', ['alat' => $alatDiubah, 'bersama' => true])
+        </x-modal>
 
-                <form method="post" action="{{ route('admin.alat.destroy', $alat) }}" class="mt-4 flex items-center justify-end gap-3">
-                    @csrf
-                    @method('delete')
-                    <x-button variant="secondary" class="w-25" data-modal-close>Batal</x-button>
-                    <x-button type="submit" variant="danger" class="w-30">Hapus</x-button>
-                </form>
-            </x-modal>
-        @endforeach
+        <x-modal id="modal-hapus-alat" title="Hapus Alat" description="Alat akan dihapus permanen.">
+            <div data-hapus-peringatan hidden>
+                <x-danger-alert :role="null"></x-danger-alert>
+            </div>
+
+            <form method="post" action="" class="mt-4 flex items-center justify-end gap-3" data-hapus-form>
+                @csrf
+                @method('delete')
+                <x-button variant="secondary" class="w-25" data-modal-close>Batal</x-button>
+                <x-button type="submit" variant="danger" class="w-30">Hapus</x-button>
+            </form>
+        </x-modal>
 
         @include('admin.alat.partials.modal-kelola-kategori')
     </x-slot:modals>

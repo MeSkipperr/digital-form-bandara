@@ -17,20 +17,49 @@ class DasborControllerTest extends TestCase
         parent::setUp();
 
         $this->withoutVite();
+        $this->actingAs(Pengguna::factory()->admin()->create(['id' => 'admin-uji']));
     }
 
     public function test_dasbor_renders_the_design_content_when_empty(): void
     {
         $this->get(route('admin.dasbor'))
             ->assertOk()
-            ->assertSeeText(['Dasbor', 'Perbandingan Status Alat', 'Jumlah Form yang Diisi Setiap Hari', 'Form Hari Ini', 'Pengguna Aktif', 'Tidak ada pengguna yang sedang aktif.']);
+            ->assertSeeText(['Dasbor', 'Perbandingan Status Alat', 'Jumlah Form yang Diisi Setiap Hari', 'Form Hari Ini', 'Pengguna Aktif', '@admin-uji']);
     }
 
     public function test_sidebar_shows_the_design_menu(): void
     {
-        $this->get(route('admin.dasbor'))
+        $admin = Pengguna::factory()->create(['id' => 'admin', 'nama' => 'Admin Utama', 'peran' => 'admin']);
+
+        $this->actingAs($admin)
+            ->get(route('admin.dasbor'))
             ->assertSeeTextInOrder(['Dasbor', 'Alat', 'Form', 'Pengguna', 'Riwayat', 'Admin Utama', '@admin'])
             ->assertSee('aria-label="Keluar"', false);
+    }
+
+    public function test_sidebar_shows_the_logged_in_user(): void
+    {
+        $admin = Pengguna::factory()->create(['id' => 'yoga001', 'nama' => 'Yoga Pratama', 'peran' => 'admin']);
+
+        $this->actingAs($admin)
+            ->get(route('admin.dasbor'))
+            ->assertSeeTextInOrder(['Riwayat', 'Yoga Pratama', '@yoga001'])
+            ->assertDontSeeText('Admin Utama');
+    }
+
+    public function test_logout_button_ends_the_session(): void
+    {
+        $admin = Pengguna::factory()->create(['peran' => 'admin']);
+
+        $this->actingAs($admin)
+            ->get(route('admin.dasbor'))
+            ->assertSee('action="'.route('logout').'"', false);
+
+        $this->actingAs($admin)
+            ->post(route('logout'))
+            ->assertRedirect(route('login'));
+
+        $this->assertGuest();
     }
 
     public function test_status_alat_counts_come_from_the_database(): void

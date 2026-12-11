@@ -43,8 +43,14 @@ class AlatController extends Controller
             ->paginate(self::JUMLAH_PER_HALAMAN, pageName: 'halaman')
             ->withQueryString();
 
+        $kunciForm = (string) $request->old('_form');
+        $alatDiubah = str_starts_with($kunciForm, 'ubah-alat-')
+            ? Alat::find(substr($kunciForm, strlen('ubah-alat-')))
+            : null;
+
         return view('admin.alat.index', [
             'daftarAlat' => $daftarAlat,
+            'alatDiubah' => $alatDiubah,
             'daftarKategori' => $this->daftarKategori(),
             'daftarStatus' => Alat::DAFTAR_STATUS,
             'kategoriAktif' => $kategoriAktif,

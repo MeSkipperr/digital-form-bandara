@@ -6,6 +6,8 @@
  * - Clicking a dialog's backdrop closes it. Closing a dialog resets its forms to the saved values (data-nilai-asli)
  *   or the Tambah defaults (data-nilai-awal) and removes their error messages, so "Batal" discards the typed input.
  * - A form[data-buka-ulang] (rendered after a validation error) reopens its dialog on page load.
+ * - [data-ubah-alat] / [data-hapus-alat] rows (JSON of the alat) fill the one shared Ubah / Hapus dialog of the Alat
+ *   list before it opens, so the page does not carry a full form per row.
  * - An invalid required field inside a closed <details> dropdown opens it, so the browser can point at the field.
  * - Submit buttons are disabled once a form is sent, to prevent double submits.
  * - In a form[data-nilai-asli] (an Ubah modal) the submit button stays disabled while the input equals the saved values.
@@ -224,6 +226,40 @@ function syncSelectDisplays() {
         display.replaceChildren(placeholder);
     });
 }
+
+document.addEventListener('click', (event) => {
+    const ubahOpener = event.target.closest('[data-ubah-alat]');
+
+    if (ubahOpener) {
+        const { url, ...savedValues } = JSON.parse(ubahOpener.dataset.ubahAlat);
+        const form = document.getElementById(ubahOpener.dataset.modalOpen)?.querySelector('form');
+
+        if (form) {
+            form.action = url;
+            form.dataset.nilaiAsli = JSON.stringify(savedValues);
+            form.querySelector('input[name="_form"]').value = `ubah-alat-${savedValues.id}`;
+            restoreForm(form);
+            syncSelectDisplays();
+            syncSaveButtons(form);
+        }
+    }
+
+    const hapusOpener = event.target.closest('[data-hapus-alat]');
+
+    if (hapusOpener) {
+        const { id, riwayat, url } = JSON.parse(hapusOpener.dataset.hapusAlat);
+        const dialog = document.getElementById(hapusOpener.dataset.modalOpen);
+        const warning = dialog?.querySelector('[data-hapus-peringatan]');
+
+        if (dialog && warning) {
+            dialog.querySelector('[data-modal-deskripsi]').textContent = `Alat ${id} akan dihapus permanen.`;
+            dialog.querySelector('[data-hapus-form]').action = url;
+            warning.querySelector('p').textContent = `Alat ${id} sudah memiliki ${riwayat} riwayat pengecekan. Riwayat tetap tersimpan, tetapi data alatnya akan kosong.`;
+            warning.hidden = riwayat === 0;
+            warning.firstElementChild.setAttribute('role', 'alert');
+        }
+    }
+});
 
 const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content ?? '';
 let kategoriChanged = false;

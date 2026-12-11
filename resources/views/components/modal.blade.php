@@ -15,7 +15,7 @@
             <div class="flex flex-col gap-2">
                 <h2 id="{{ $id }}-title" class="text-xl leading-6 font-bold">{{ $title }}</h2>
                 @if ($description)
-                    <p class="text-xs text-muted">{{ $description }}</p>
+                    <p class="text-xs text-muted" data-modal-deskripsi>{{ $description }}</p>
                 @endif
             </div>
             <button type="button" class="text-body hover:text-ink" data-modal-close aria-label="Tutup">

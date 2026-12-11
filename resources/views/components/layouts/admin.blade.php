@@ -69,10 +69,10 @@
                 </nav>
 
                 <div class="mx-1 mt-auto flex items-center gap-3 border-t border-sidebar-line px-2 pt-5">
-                    <x-avatar initials="AU" color="#19A7A0" class="size-9 text-[13px]" />
+                    <x-avatar :initials="auth()->user()->inisial()" :color="auth()->user()->warnaAvatar()" class="size-9 text-[13px]" />
                     <div class="flex min-w-0 flex-1 flex-col">
-                        <span class="truncate text-[13px] font-bold leading-4 text-white">Admin Utama</span>
-                        <span class="truncate text-xs leading-[15px] text-sidebar-muted">{{ '@admin' }}</span>
+                        <span class="truncate text-[13px] font-bold leading-4 text-white">{{ auth()->user()->nama }}</span>
+                        <span class="truncate text-xs leading-[15px] text-sidebar-muted">{{ '@'.auth()->user()->id }}</span>
                     </div>
                     <form action="{{ route('logout') }}" method="POST">
                         @csrf

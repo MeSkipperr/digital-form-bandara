@@ -17,6 +17,7 @@ class PenggunaControllerTest extends TestCase
         parent::setUp();
 
         $this->withoutVite();
+        $this->actingAs(Pengguna::factory()->admin()->create(['id' => 'admin-uji']));
     }
 
     public function test_index_lists_pengguna_with_the_design_content(): void
@@ -26,13 +27,13 @@ class PenggunaControllerTest extends TestCase
 
         $this->get(route('admin.pengguna.index'))
             ->assertOk()
-            ->assertSeeText(['Pengguna', 'Tambah Pengguna', 'Yoga Pratama', '@yoga001', 'Status Akun', 'Nonaktif', 'Menampilkan 2 dari 2 pengguna', 'Ubah Pengguna', 'Nama Lengkap', 'Simpan Pengguna'])
+            ->assertSeeText(['Pengguna', 'Tambah Pengguna', 'Yoga Pratama', '@yoga001', 'Status Akun', 'Nonaktif', 'Menampilkan 3 dari 3 pengguna', 'Ubah Pengguna', 'Nama Lengkap', 'Simpan Pengguna'])
             ->assertDontSeeText('Email');
     }
 
     public function test_index_paginates_and_searches(): void
     {
-        Pengguna::factory()->count(27)->create();
+        Pengguna::factory()->count(26)->create();
         Pengguna::factory()->create(['id' => 'cari001', 'nama' => 'Zzz Target']);
 
         $this->get(route('admin.pengguna.index'))->assertSeeText('Menampilkan 25 dari 28 pengguna');
@@ -177,7 +178,7 @@ class PenggunaControllerTest extends TestCase
         $this->post(route('admin.pengguna.store'), ['id' => 'yoga 001', 'nama' => 'Yoga', 'peran' => 'petugas', 'kata_sandi' => 'rahasia123'])
             ->assertSessionHasErrors(['id' => 'Username hanya boleh berisi huruf, angka, tanda - dan _.']);
 
-        $this->assertDatabaseCount('pengguna', 0);
+        $this->assertDatabaseCount('pengguna', 1);
     }
 
     public function test_failed_store_keeps_the_input_but_never_flashes_the_password(): void
