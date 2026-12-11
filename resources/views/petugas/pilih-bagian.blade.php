@@ -32,7 +32,7 @@
     <!-- ========================================================= -->
     <!-- HEADER: X-RAY & PILIH AREA PEMINDAIAN                     -->
     <!-- ========================================================= -->
-    <div class="relative z-10 text-center pt-2 max-w-md mx-auto w-full">
+    <div class="anim-fade-up relative z-10 text-center pt-2 max-w-md mx-auto w-full">
         <h1 class="text-xl font-extrabold tracking-wide uppercase">
             {{ $alat->kategoriAlat->nama ?? 'X-RAY' }}
         </h1>
@@ -41,9 +41,26 @@
         </p>
 
         @if(session('success'))
-            <div class="mt-4 p-3 rounded-2xl bg-[#19A7A0]/25 border border-[#19A7A0] text-white text-xs font-medium flex items-center justify-center gap-2 backdrop-blur-xs">
-                <i class="fa-solid fa-circle-check text-[#5eead4]"></i>
-                <span>{{ session('success') }}</span>
+            <div class="anim-alert mt-4 p-3 rounded-2xl bg-[#19A7A0]/25 border border-[#19A7A0] text-white text-xs font-medium flex items-center justify-between gap-2 backdrop-blur-xs">
+                <div class="flex items-center gap-2">
+                    <i class="fa-solid fa-circle-check text-[#5eead4]"></i>
+                    <span>{{ session('success') }}</span>
+                </div>
+                <button type="button" onclick="tutupAlert(this.closest('.anim-alert'))" class="text-white/70 hover:text-white transition">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+        @endif
+
+        @if(session('warning'))
+            <div data-persist class="anim-alert mt-4 p-3 rounded-2xl bg-amber-500/25 border border-amber-300 text-white text-xs font-medium flex items-center justify-between gap-2 backdrop-blur-xs">
+                <div class="flex items-center gap-2 text-left">
+                    <i class="fa-solid fa-triangle-exclamation text-amber-300 shrink-0"></i>
+                    <span>{{ session('warning') }}</span>
+                </div>
+                <button type="button" onclick="tutupAlert(this.closest('.anim-alert'))" class="text-white/70 hover:text-white transition shrink-0">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
             </div>
         @endif
     </div>
@@ -63,7 +80,8 @@
                 $isSamping = str_contains($namaArea, 'samping');
             @endphp
 
-            <div class="bg-[#F3F6FA] text-[#1F2937] rounded-[28px] p-6 shadow-[0_12px_30px_rgba(8,25,48,0.28)] relative">
+            <div class="anim-fade-up card-smooth bg-[#F3F6FA] text-[#1F2937] rounded-[28px] p-6 shadow-[0_12px_30px_rgba(8,25,48,0.28)] relative"
+                 style="animation-delay: {{ ($loop->index + 1) * 90 }}ms;">
                 
                 <!-- Badge Status Selesai (jika sudah diisi hari ini) -->
                 @if($sudahDicekHariIni)
@@ -134,8 +152,9 @@
                             @endif
                         </p>
 
-                        <a href="{{ route('petugas.form', $form->kodeTerenkripsi()) }}" 
-                           class="mt-4 w-full py-2.5 px-4 rounded-full bg-gradient-to-r from-[#19A7A0] to-[#1D4E89] hover:opacity-95 active:scale-[0.98] text-white text-xs font-bold shadow-md transition flex items-center justify-center gap-2">
+                        <a href="{{ route('petugas.form', $itemForm->kodeTerenkripsi()) }}" 
+                           class="link-loading mt-4 w-full py-2.5 px-4 rounded-full bg-gradient-to-r from-[#19A7A0] to-[#1D4E89] hover:opacity-95 active:scale-[0.98] text-white text-xs font-bold shadow-md transition flex items-center justify-center gap-2"
+                           data-loading-text="Membuka formulir...">
                             <span>Isi Checklist</span>
                             <i class="fa-solid fa-chevron-right text-[10px]"></i>
                         </a>
@@ -148,13 +167,15 @@
     <!-- ========================================================= -->
     <!-- TOMBOL KEMBALI (KIRI BAWAH)                               -->
     <!-- ========================================================= -->
-    <div class="relative z-10 max-w-md mx-auto w-full pt-2">
+    <div class="anim-fade-up relative z-10 max-w-md mx-auto w-full pt-2" style="animation-delay: 260ms;">
         <a href="{{ route('petugas.scan') }}" 
-           class="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-gradient-to-r from-[#19A7A0] to-[#1D4E89] hover:opacity-95 text-white text-xs font-bold shadow-lg transition">
+           class="link-loading inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-gradient-to-r from-[#19A7A0] to-[#1D4E89] hover:opacity-95 active:scale-95 text-white text-xs font-bold shadow-lg transition"
+           data-loading-text="Kembali ke pemindai...">
             <i class="fa-solid fa-chevron-left text-[10px]"></i>
             <span>Kembali</span>
         </a>
     </div>
 
+    @include('partials.ui-animations')
 </body>
 </html>

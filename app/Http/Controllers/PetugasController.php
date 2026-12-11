@@ -24,16 +24,20 @@ class PetugasController extends Controller
 
         $query = RiwayatPengecekan::with(['formAlat.alat', 'formAlat.templateForm', 'pengguna'])
             ->where('id_pengguna', Auth::id())
-            ->where('status', '!=', 'tertunda');
-
-        if ($filter !== 'semua') {
-            $query->whereDate('dicek_pada', today());
-        }
-
-        $riwayatPengecekan = $query
+            ->where('status', '!=', 'tertunda')
             ->latest('dicek_pada')
-            ->latest('id')
-            ->get();
+            ->latest('id');
+
+        if ($filter === 'semua') {
+            $riwayatPengecekan = $query
+                ->where('dicek_pada', '>=', now()->subDays(30)->startOfDay())
+                ->paginate(10)
+                ->withQueryString();
+        } else {
+            $riwayatPengecekan = $query
+                ->whereDate('dicek_pada', today())
+                ->get();
+        }
 
         return view('petugas.beranda', compact('riwayatPengecekan', 'filter'));
     }
@@ -194,10 +198,10 @@ class PetugasController extends Controller
 
             $dataSimpan = [
                 'id_form_alat' => $formAlat->id,
-                'id_pengguna' => Auth::id(),
-                'catatan' => $catatanUser !== '' ? $catatanUser : null,
-                'status' => $statusHasil,
-                'dicek_pada' => $waktuCek,
+                'id_pengguna'  => Auth::id(),
+                'catatan'      => $catatanUser !== '' ? $catatanUser : null,
+                'status'       => $statusHasil,
+                'dicek_pada'   => $waktuCek,
             ];
 
             if ($riwayat) {
@@ -219,46 +223,80 @@ class PetugasController extends Controller
             return $riwayat;
         });
 
-        // 6. Render tampilan hasil form menjadi PDF
-        $gambarRelatif = ltrim((string) $formAlat->templateForm->path_gambar, '/');
-        $pathGambarLokal = ($gambarRelatif !== '' && Storage::disk('public')->exists($gambarRelatif))
-            ? Storage::disk('public')->path($gambarRelatif)
-            : null;
+        // 6 & 7. Render PDF, simpan lokal, dan upload ke Google Drive dengan error handling
+        $gagalUploadDrive = false;
+        $gagalBuatPdf = false;
 
-        $pdf = Pdf::loadView('petugas.pdf-hasil-pengecekan', [
-            'kodeLaporan'     => $riwayat->kode(),
-            'alat'            => $formAlat->alat,
-            'template'        => $formAlat->templateForm,
-            'daftarTugas'     => $daftarTugas,
-            'jawabanUser'     => $validated['jawaban'],
-            'catatan'         => $catatanUser,
-            'statusHasil'     => $statusHasil,
-            'waktuCek'        => $waktuCek,
-            'petugas'         => Auth::user(),
-            'pathGambarLokal' => $pathGambarLokal,
-        ])->setPaper('a4', 'portrait');
-
-        $kontenPdf = $pdf->output();
-        $namaFilePdf = $waktuCek->format('Y-m-d_H-i') . '_' . $formAlat->id_alat . '_' . $riwayat->kode() . '.pdf';
-
-        // Simpan salinan lokal di storage/app/public/laporan-pdf
-        Storage::disk('public')->put('laporan-pdf/' . $namaFilePdf, $kontenPdf);
-
-        // 7. Upload PDF ke Google Drive
         try {
-            $driveService->uploadPdf($namaFilePdf, $kontenPdf);
+            $gambarRelatif = ltrim((string) $formAlat->templateForm->path_gambar, '/');
+            $pathGambarLokal = ($gambarRelatif !== '' && Storage::disk('public')->exists($gambarRelatif))
+                ? Storage::disk('public')->path($gambarRelatif)
+                : null;
+
+            $pdf = Pdf::loadView('petugas.pdf-hasil-pengecekan', [
+                'kodeLaporan'     => $riwayat->kode(),
+                'alat'            => $formAlat->alat,
+                'template'        => $formAlat->templateForm,
+                'daftarTugas'     => $daftarTugas,
+                'jawabanUser'     => $validated['jawaban'],
+                'catatan'         => $catatanUser,
+                'statusHasil'     => $statusHasil,
+                'waktuCek'        => $waktuCek,
+                'petugas'         => Auth::user(),
+                'pathGambarLokal' => $pathGambarLokal,
+            ])->setPaper('a4', 'portrait');
+
+            $kontenPdf = $pdf->output();
+            $namaFilePdf = $waktuCek->format('Y-m-d_H-i') . '_' . $formAlat->id_alat . '_' . $riwayat->kode() . '.pdf';
+
+            // Simpan salinan lokal di storage/app/public/laporan-pdf
+            Storage::disk('public')->put('laporan-pdf/' . $namaFilePdf, $kontenPdf);
+
+            // Upload PDF ke Google Drive
+            try {
+                $driveService->uploadPdf($namaFilePdf, $kontenPdf);
+            } catch (\Throwable $e) {
+                $gagalUploadDrive = true;
+                Log::error('Gagal upload PDF ke Google Drive: ' . $e->getMessage(), [
+                    'kode_laporan' => $riwayat->kode(),
+                    'file_pdf'     => $namaFilePdf,
+                ]);
+            }
         } catch (\Throwable $e) {
-            Log::error('Gagal upload PDF ke Google Drive: ' . $e->getMessage());
+            $gagalBuatPdf = true;
+            Log::error('Gagal membuat/menyimpan file PDF laporan: ' . $e->getMessage(), [
+                'kode_laporan' => $riwayat->kode(),
+                'id_form_alat' => $formAlat->id,
+            ]);
         }
 
         // 8. Redirect sesuai kategori alat
-        if ($isXray) {
-            return redirect()->route('petugas.cek', $formAlat->alat->kodeTerenkripsi())
-                ->with('success', 'Checklist ' . $formAlat->templateForm->nama . ' tersimpan & PDF terunggah ke Drive!');
+        $ruteTujuan = $isXray
+            ? redirect()->route('petugas.cek', $formAlat->alat->kodeTerenkripsi())
+            : redirect()->route('petugas.beranda');
+
+        $labelTarget = $isXray
+            ? $formAlat->templateForm->nama
+            : $formAlat->id_alat;
+
+        if ($gagalBuatPdf) {
+            return $ruteTujuan->with(
+                'warning',
+                'Checklist ' . $labelTarget . ' tersimpan di sistem, tetapi file PDF gagal dibuat. Hubungi admin.'
+            );
         }
 
-        return redirect()->route('petugas.beranda')
-            ->with('success', 'Checklist ' . $formAlat->id_alat . ' tersimpan & PDF terunggah ke Drive!');
+        if ($gagalUploadDrive) {
+            return $ruteTujuan->with(
+                'warning',
+                'Checklist ' . $labelTarget . ' tersimpan & PDF lokal dibuat, tetapi gagal diunggah ke Google Drive.'
+            );
+        }
+
+        return $ruteTujuan->with(
+            'success',
+            'Checklist ' . $labelTarget . ' tersimpan & PDF terunggah ke Drive!'
+        );
     }
 
     private function sinkronkanStatusXray(string $idAlat): void
