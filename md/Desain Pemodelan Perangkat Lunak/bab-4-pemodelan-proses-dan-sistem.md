@@ -80,6 +80,134 @@ flowchart TB
 
 Pada sistem usulan, admin menyiapkan data pengguna, kategori, template form dan poin uji, menambahkan alat, memasang form yang sekategori, serta mengunduh dan mencetak QR untuk ditempel pada alat (KF-02 sampai KF-06). Penjadwal Sistem menjalankan perintah riwayat-pengecekan:generate pukul 00.00 WITA untuk membuat riwayat berstatus tertunda bagi setiap form terpasang (KF-07). Petugas login, memindai QR alat, memilih bagian (untuk alat X-Ray), dan mengisi checklist Terpenuhi/Tidak beserta catatan (KF-01, KF-08). Sistem memeriksa bahwa alat ditemukan dan memiliki form serta seluruh poin terjawab; setelah itu sistem menyimpan riwayat, memperbarui status alat, membuat PDF hasil, dan mengunggahnya ke Google Drive (KF-09). Petugas dapat melihat riwayat pemeriksaannya sendiri (KF-10), sedangkan admin memantau dasbor dan riwayat tanpa rekap manual (KF-11, KF-12). Dibandingkan sistem berjalan, identitas alat dibaca dari QR, semua poin wajib diisi, pemeriksaan yang belum dikerjakan terlihat sebagai tertunda, status alat diperbarui langsung, dan arsip berupa PDF di Google Drive.
 
+### 4.1.3 Flowmap per Aktor
+
+Flowmap sistem usulan pada subbab 4.1.2 menggambarkan seluruh aktor dalam satu diagram. Agar alur kerja setiap peran lebih mudah dibaca, subbab ini memecahnya menjadi satu flowmap untuk setiap aktor sesuai BAB I, yaitu Admin, Petugas, Penjadwal Sistem, dan Google Drive. Setiap flowmap memuat langkah yang dikerjakan aktor tersebut beserta keputusan dan tanggapan sistem yang menentukan jalannya alur, dan diberi acuan kebutuhan fungsional (KF-xx) agar tetap sejalan dengan use case pada subbab 4.2. Nomor gambar memakai akhiran huruf (4.2a sampai 4.2d) karena keempatnya merupakan rincian dari Gambar 4.2.
+
+#### 4.1.3.1 Flowmap Admin
+
+[Gambar 4.2a Flowmap Admin — sisipkan diagram]
+
+```mermaid
+flowchart TB
+  A1([Mulai]) --> A2["Login sebagai Admin (KF-01)"]
+  A2 --> A3{"Kredensial benar & akun aktif?"}
+  A3 -- Tidak --> A4["Tampilkan pesan galat"] --> A2
+  A3 -- Ya --> A5["Dasbor: status alat, progres hari ini, grafik 7/30 hari (KF-12)"]
+  A5 --> A6{"Pilih menu"}
+
+  A6 -- Pengguna --> B1["Tambah / ubah pengguna, atur status aktif, reset kata sandi (KF-02)"]
+  B1 --> B2{"Validasi lolos?"}
+  B2 -- Tidak --> B1
+  B2 -- Ya --> A7["Simpan data & tampilkan pesan sukses"]
+
+  A6 -- Kategori --> C1["Tambah / ubah / hapus kategori; bila masih dipakai, pilih kategori tujuan (KF-03)"]
+  C1 --> C2{"Validasi lolos?"}
+  C2 -- Tidak --> C1
+  C2 -- Ya --> A7
+
+  A6 -- Alat --> D1["Tambah / ubah / hapus alat (KF-04)"]
+  D1 --> D2{"Validasi lolos?"}
+  D2 -- Tidak --> D1
+  D2 -- Ya --> D3["Pasang form sekategori pada alat (KF-06)"]
+  D3 --> D4["Unduh & cetak QR, tempel di alat (KF-04)"]
+  D4 --> A7
+
+  A6 -- Form --> E1["Buat / ubah template form beserta gambar panduan (KF-05)"]
+  E1 --> E2{"Validasi lolos?"}
+  E2 -- Tidak --> E1
+  E2 -- Ya --> E3["Tambah / ubah / hapus poin uji (KF-05)"]
+  E3 --> A7
+
+  A6 -- Riwayat --> F1["Cari & filter kategori / status (KF-11)"]
+  F1 --> F2["Buka detail riwayat: kode, alat, petugas, waktu, catatan"]
+  F2 --> A6
+
+  A7 --> A6
+  A6 -- Keluar --> A8["Logout, sesi dihapus (KF-01)"] --> A9([Selesai])
+```
+
+Admin adalah pengelola data master dan pemantau hasil. Setelah login, admin masuk ke Dasbor lalu memilih menu yang dibutuhkan. Pada menu Pengguna, Kategori, Alat, dan Form, setiap perubahan divalidasi oleh sistem; bila gagal admin memperbaiki isian, bila lolos data disimpan dan admin kembali ke pemilihan menu. Pada menu Alat, setelah alat tersimpan admin memasang form sekategori dan mengunduh QR untuk ditempel di alat, sehingga alat siap diperiksa petugas dan dimasukkan ke daftar pemeriksaan harian. Menu Riwayat dan Dasbor bersifat hanya baca. Admin tidak mengisi checklist pemeriksaan; pengisian adalah tugas petugas.
+
+#### 4.1.3.2 Flowmap Petugas
+
+[Gambar 4.2b Flowmap Petugas — sisipkan diagram]
+
+```mermaid
+flowchart TB
+  P1([Mulai]) --> P2["Login sebagai Petugas (KF-01)"]
+  P2 --> P3{"Kredensial benar & akun aktif?"}
+  P3 -- Tidak --> P4["Tampilkan pesan galat"] --> P2
+  P3 -- Ya --> P5["Beranda: riwayat pemeriksaan sendiri, filter Hari ini / Semua 30 hari terakhir (KF-10)"]
+  P5 --> P6{"Pilih tindakan"}
+  P6 -- "Lihat detail riwayat" --> P7["Buka detail & catatan pemeriksaan"] --> P5
+  P6 -- Keluar --> P8["Logout (KF-01)"] --> P9([Selesai])
+  P6 -- "Scan alat" --> S1["Arahkan kamera ke QR alat (KF-08)"]
+  S1 --> S2{"Alat ditemukan?"}
+  S2 -- Tidak --> S3["Pesan: alat tidak ditemukan"] --> S1
+  S2 -- Ya --> S4{"Alat punya form terpasang?"}
+  S4 -- Tidak --> S5["Pesan: alat belum punya form"] --> S1
+  S4 -- Ya --> S7["Tampilkan form terpasang pada alat, lalu pilih form yang diperiksa (KF-08)"]
+  S7 --> S9["Lihat gambar panduan & daftar poin uji"]
+  S9 --> S10["Isi checklist: jawab setiap poin Terpenuhi / Tidak, tambah catatan bila perlu"]
+  S10 --> S11{"Semua poin terjawab?"}
+  S11 -- Tidak --> S10
+  S11 -- Ya --> S12["Simpan: sistem menentukan status, memperbarui alat, & mengarsipkan PDF (KF-08, KF-09)"]
+  S12 --> S13["Pesan sukses"]
+  S13 --> S14{"Periksa form lain pada alat ini?"}
+  S14 -- Ya --> S7
+  S14 -- Tidak --> P5
+```
+
+Petugas adalah pelaksana pemeriksaan di lapangan. Setelah login, petugas melihat riwayat pemeriksaannya sendiri pada Beranda (KF-10), lalu memilih Scan untuk memeriksa alat. Sistem membaca ID alat dari QR dan menolak alat yang tidak ditemukan atau belum memiliki form, sehingga petugas kembali ke Scan. Bila alat memiliki form terpasang, sistem menampilkan form tersebut dan petugas memilih form yang akan diperiksa, lalu mengisi checklist. Petugas wajib menjawab seluruh poin uji dan dapat menambahkan catatan. Setelah disimpan, sistem menentukan status hasil, memperbarui status alat, dan membuat arsip PDF secara otomatis, sedangkan petugas hanya menerima pesan sukses. Bila alat masih memiliki form lain yang perlu diperiksa, petugas kembali memilih form; bila tidak, petugas kembali ke Beranda.
+
+#### 4.1.3.3 Flowmap Penjadwal Sistem
+
+[Gambar 4.2c Flowmap Penjadwal Sistem — sisipkan diagram]
+
+```mermaid
+flowchart TB
+  J1(["Mulai: pukul 00.00 WITA"]) --> J2["Jalankan riwayat-pengecekan:generate (withoutOverlapping, onOneServer) (KF-07)"]
+  J2 --> J3["Catat log: proses dimulai"]
+  J3 --> J4["Ambil 500 form_alat terpasang berikutnya"]
+  J4 --> J5{"Terjadi galat?"}
+  J5 -- Ya --> J6["Catat galat ke log & laporkan"]
+  J6 --> J7["Perintah selesai dengan status gagal"]
+  J5 -- Tidak --> J8["Sisipkan satu riwayat berstatus tertunda untuk setiap form"]
+  J8 --> J9{"Masih ada form yang belum diproses?"}
+  J9 -- Ya --> J4
+  J9 -- Tidak --> J10["Catat jumlah riwayat & durasi ke log"]
+  J10 --> J11["Perintah selesai dengan status sukses"]
+  J7 --> J12([Selesai])
+  J11 --> J12
+```
+
+Penjadwal Sistem adalah aktor waktu yang bekerja tanpa campur tangan pengguna. Setiap pukul 00.00 WITA penjadwal menjalankan perintah riwayat-pengecekan:generate (KF-07) yang mengambil seluruh form terpasang secara bertahap, 500 baris per putaran, lalu membuat satu riwayat berstatus tertunda untuk setiap form. Daftar tertunda inilah yang menandai pemeriksaan hari itu belum dikerjakan dan terhitung pada Dasbor admin. Bila terjadi galat, penjadwal mencatatnya ke log, melaporkannya, dan mengakhiri perintah dengan status gagal; bila berhasil, jumlah riwayat dan durasi proses dicatat ke log.
+
+#### 4.1.3.4 Flowmap Google Drive
+
+[Gambar 4.2d Flowmap Google Drive — sisipkan diagram]
+
+```mermaid
+flowchart TB
+  subgraph Sistem["Sistem (pemicu)"]
+    G1(["Mulai: checklist tersimpan"]) --> G2["Buat PDF A4 hasil pemeriksaan & simpan salinan di server (KF-09)"]
+    G2 --> G3["Kirim PDF melalui GoogleDriveService"]
+  end
+  subgraph Drive["Google Drive"]
+    G4{"Kredensial valid & koneksi tersedia?"}
+    G4 -- Ya --> G5["Simpan PDF di folder laporan"]
+    G5 --> G6["Kembalikan tautan file"]
+  end
+  G3 --> G4
+  G6 --> G7["Sistem menerima tautan; arsip PDF lengkap"]
+  G4 -- Tidak --> G8["Unggah gagal: galat dicatat ke log; salinan lokal & data riwayat tetap tersimpan"]
+  G7 --> G9([Selesai])
+  G8 --> G9
+```
+
+Google Drive adalah sistem eksternal yang berperan sebagai tempat arsip dokumen. Google Drive tidak memulai alur sendiri, tetapi dipanggil oleh sistem setelah checklist petugas tersimpan (KF-09). Sistem membuat PDF hasil pemeriksaan, menyimpan salinannya di server, lalu mengunggahnya. Bila kredensial valid dan koneksi tersedia, Google Drive menyimpan file pada folder laporan dan mengembalikan tautannya. Bila unggahan gagal, galat hanya dicatat ke log dan tidak membatalkan hasil pemeriksaan karena data riwayat dan salinan PDF di server sudah tersimpan.
+
 ## 4.2 Use Case Diagram
 
 [Gambar 4.3 Use Case Diagram — sisipkan diagram]
@@ -289,11 +417,11 @@ Setiap use case dijabarkan dalam satu tabel use case description yang memuat nam
 | Aktor | Petugas |
 | Tujuan | Memastikan pemeriksaan yang dikerjakan sendiri sudah tercatat |
 | Precondition | Petugas login |
-| Input | Filter Hari ini / Semua |
+| Input | Filter Hari ini / Semua (30 hari terakhir) |
 | Alur Utama | 1. Petugas membuka Beranda. 2. Sistem mengambil riwayat milik petugas yang login dengan status selain tertunda (filter bawaan: hari ini). 3. Sistem menampilkan kartu riwayat (alat, form, status, waktu), terbaru di atas. 4. Petugas membuka detail untuk melihat catatan. |
 | Output | Daftar riwayat pribadi |
 | Postcondition | - (hanya baca) |
-| Alternatif/Exception | 1a. Petugas memilih filter Semua → sistem menampilkan seluruh riwayat miliknya. 2a. Belum ada riwayat → tampil keadaan kosong. |
+| Alternatif/Exception | 1a. Petugas memilih filter Semua → sistem menampilkan riwayat miliknya dalam 30 hari terakhir (riwayat yang lebih lama tidak ditampilkan). 2a. Belum ada riwayat → tampil keadaan kosong. |
 
 **Tabel 4.12 Use Case Description UC-11 Melihat Riwayat Pengecekan**
 
@@ -745,7 +873,7 @@ flowchart TB
   subgraph P["Petugas"]
     p0(["Mulai"])
     p1["Buka Beranda"]
-    p2{"Ganti filter ke Semua?"}
+    p2{"Ganti filter ke Semua (30 hari terakhir)?"}
     p3["Buka detail untuk melihat catatan"]
     z(["Selesai"])
   end
@@ -753,7 +881,7 @@ flowchart TB
     s1["Ambil riwayat milik petugas (status bukan tertunda)"]
     s2["Terapkan filter (bawaan: hari ini)"]
     s3["Tampilkan kartu riwayat, terbaru di atas"]
-    s4["Tampilkan seluruh riwayat milik petugas"]
+    s4["Tampilkan riwayat milik petugas dalam 30 hari terakhir"]
   end
   p0 --> p1
   p1 --> s1
@@ -766,7 +894,7 @@ flowchart TB
   p3 --> z
 ```
 
-AD-10 menunjukkan petugas membuka Beranda sehingga sistem menampilkan riwayat milik petugas hari ini (status bukan tertunda); petugas dapat mengganti filter ke Semua dan membuka detail untuk melihat catatan.
+AD-10 menunjukkan petugas membuka Beranda sehingga sistem menampilkan riwayat milik petugas hari ini (status bukan tertunda); petugas dapat mengganti filter ke Semua, yang menampilkan riwayat dalam 30 hari terakhir, dan membuka detail untuk melihat catatan.
 
 [Gambar 4.14 Activity Diagram Melihat Riwayat Pengecekan — sisipkan diagram]
 
@@ -1223,8 +1351,10 @@ sequenceDiagram
   V->>C: GET /petugas/beranda (filter)
   C->>R: with(formAlat.alat, formAlat.templateForm, pengguna)
   C->>R: where(id_pengguna = Auth::id(), status bukan tertunda)
-  opt filter bukan semua
+  alt filter hari ini
     C->>R: whereDate(dicek_pada, hari ini)
+  else filter semua
+    C->>R: where(dicek_pada >= 30 hari terakhir)
   end
   R->>DB: SELECT riwayat_pengecekan ORDER BY dicek_pada DESC, id DESC
   DB-->>R: data
@@ -1233,7 +1363,7 @@ sequenceDiagram
   V-->>P: kartu riwayat (detail catatan bisa dibuka)
 ```
 
-SD-10 menggambarkan petugas membuka Beranda. PetugasController mengambil riwayat milik pengguna yang login dengan status selain tertunda, menerapkan filter hari ini bila filter bukan semua, mengurutkan dari yang terbaru, lalu menampilkan kartu riwayat.
+SD-10 menggambarkan petugas membuka Beranda. PetugasController mengambil riwayat milik pengguna yang login dengan status selain tertunda, menerapkan batas tanggal (hari ini untuk filter hari ini, atau 30 hari terakhir untuk filter semua), mengurutkan dari yang terbaru, lalu menampilkan kartu riwayat.
 
 [Gambar 4.26 Sequence Diagram Melihat Riwayat Pengecekan — sisipkan diagram]
 

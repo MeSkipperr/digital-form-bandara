@@ -19,7 +19,7 @@ Kebutuhan fungsional sistem terdiri atas dua belas fungsi (KF-01 sampai KF-12) y
 | KF-07 | Membuat Daftar Pemeriksaan Harian | Penjadwal Sistem | Setiap 00.00 WITA sistem membuat riwayat berstatus tertunda untuk setiap form yang terpasang pada alat |
 | KF-08 | Melakukan Pemeriksaan Alat | Petugas | Petugas memindai QR alat, memilih form (khusus X-Ray), mengisi setiap poin uji (Terpenuhi/Tidak) dan catatan; sistem menyimpan hasil dan memperbarui status alat. Setelah tersimpan, sistem menjalankan KF-09 |
 | KF-09 | Mengarsipkan Hasil Pemeriksaan (PDF & Google Drive) | Google Drive (sekunder); dipicu dari KF-08 oleh Petugas | Setelah checklist tersimpan, sistem membuat dokumen PDF hasil pemeriksaan, menyimpannya di server, dan mengunggahnya ke folder Google Drive. Kegagalan unggah dicatat ke log dan tidak membatalkan data pemeriksaan |
-| KF-10 | Melihat Riwayat Pemeriksaan Pribadi | Petugas | Sistem menampilkan riwayat pemeriksaan milik petugas yang login, dengan filter hari ini / semua |
+| KF-10 | Melihat Riwayat Pemeriksaan Pribadi | Petugas | Sistem menampilkan riwayat pemeriksaan milik petugas yang login, dengan filter hari ini / semua (terbatas pada 30 hari terakhir) |
 | KF-11 | Melihat Riwayat Pengecekan | Admin | Sistem menampilkan seluruh riwayat dengan pencarian, filter kategori dan status, serta detail |
 | KF-12 | Melihat Dasbor | Admin | Sistem menampilkan ringkasan status alat, jumlah form per hari (7/30 hari), progres pemeriksaan hari ini, dan pengguna aktif |
 
@@ -38,7 +38,7 @@ Rincian input, proses, dan output setiap kebutuhan fungsional ditunjukkan pada T
 | KF-07 | Waktu (00.00 WITA) | Ambil semua form_alat terpasang per 500 baris, sisipkan riwayat tertunda, catat log | Baris riwayat_pengecekan berstatus tertunda |
 | KF-08 | Gambar QR dari kamera; pilihan form (X-Ray); jawaban setiap poin uji (wajib semua); catatan (maksimal 1000 karakter) | 1) Scan: ekstrak ID alat (ID polos atau segmen terakhir URL), cari alat dan form terpasang. 2) Pilih form: alat X-Ray menampilkan daftar form beserta tanda form yang sudah selesai hari ini, alat lain langsung membuka form pertama. 3) Isi tugas: validasi; status hasil kurang_bagus bila ada satu "Tidak"; perbarui riwayat tertunda terbaru atau buat baru; perbarui status alat (X-Ray: gabungan hasil terakhir semua bagian) dalam satu transaksi. 4) Jalankan KF-09 | Riwayat tersimpan, status alat terbarui, pesan sukses; atau pesan alat tidak ditemukan/belum punya form |
 | KF-09 | Riwayat yang baru tersimpan, data alat, template, poin uji, jawaban, catatan, petugas | Render Blade menjadi PDF (DomPDF, A4), simpan ke storage/app/public/laporan-pdf, unggah ke folder Google Drive lewat GoogleDriveService; kegagalan unggah dicatat ke log | File PDF di server dan di Google Drive |
-| KF-10 | Filter (hari ini/semua) | Ambil riwayat dengan id_pengguna sama dengan pengguna yang login dan status bukan tertunda | Daftar riwayat dan detail catatan |
+| KF-10 | Filter (hari ini/semua) | Ambil riwayat dengan id_pengguna sama dengan pengguna yang login dan status bukan tertunda; filter hari ini memakai tanggal hari ini, filter semua dibatasi pada 30 hari terakhir | Daftar riwayat dan detail catatan |
 | KF-11 | Kata kunci, kategori, status, halaman | Query dan pagination | Tabel riwayat dan modal detail |
 | KF-12 | Periode (7/30 hari) | Hitung agregat status alat, riwayat per tanggal, riwayat hari ini, dan pengguna aktif | Grafik donat, grafik garis, kartu ringkasan |
 

@@ -44,7 +44,7 @@ Ruang lingkup sistem meliputi autentikasi pengguna, pengelolaan data pengguna, k
 | Penjadwal Sistem | Membuat riwayat tertunda untuk setiap form terpasang setiap 00.00 WITA | KF-07 |
 | Petugas | Memindai QR alat, memilih bagian X-Ray (atas-bawah/samping), mengisi checklist dan catatan, menyimpan, dan memperbarui status alat | KF-08 |
 | Google Drive (dipicu dari KF-08) | Membuat PDF hasil, menyimpannya di server, dan mengunggahnya ke Google Drive | KF-09 |
-| Petugas | Beranda: riwayat pemeriksaan milik sendiri (hari ini/semua) | KF-10 |
+| Petugas | Beranda: riwayat pemeriksaan milik sendiri (hari ini / semua dalam 30 hari terakhir) | KF-10 |
 | Admin | Melihat riwayat pengecekan (cari, filter kategori dan status, detail) | KF-11 |
 | Admin | Melihat dasbor (status alat, form per hari 7/30 hari, progres hari ini, pengguna aktif) | KF-12 |
 

@@ -231,13 +231,13 @@ Login
 
 ```text
 Login
-└── [Petugas] Beranda (riwayat saya: Hari ini / Semua)
+└── [Petugas] Beranda (riwayat saya: Hari ini / Semua 30 hari terakhir)
     ├── Scan QR ── [X-Ray] Pilih Bagian ── Form Pengecekan ── (popup) Catatan
     │           └── [lainnya] Form Pengecekan
     └── Logout
 ```
 
-Setelah login, admin diarahkan ke Dasbor dan dapat berpindah melalui menu Dasbor, Alat, Form, Pengguna, dan Riwayat. Dari menu Alat, admin membuka Detail Alat, lalu Form Terpasang dan Daftar Tugas Form; modal digunakan untuk tambah/ubah alat, Kelola Kategori, dan unduh QR. Menu Form membuka halaman Tugas (poin uji), sedangkan menu Pengguna dan Riwayat memakai modal untuk tambah/ubah dan detail. Petugas diarahkan ke Beranda (riwayat saya dengan filter Hari ini/Semua) dan memiliki menu Scan. Setelah QR dipindai, alat X-Ray menampilkan halaman Pilih Bagian sebelum Form Pengecekan, sedangkan alat lain langsung membuka Form Pengecekan; catatan diisi melalui popup. Menu Keluar tersedia bagi kedua aktor.
+Setelah login, admin diarahkan ke Dasbor dan dapat berpindah melalui menu Dasbor, Alat, Form, Pengguna, dan Riwayat. Dari menu Alat, admin membuka Detail Alat, lalu Form Terpasang dan Daftar Tugas Form; modal digunakan untuk tambah/ubah alat, Kelola Kategori, dan unduh QR. Menu Form membuka halaman Tugas (poin uji), sedangkan menu Pengguna dan Riwayat memakai modal untuk tambah/ubah dan detail. Petugas diarahkan ke Beranda (riwayat saya dengan filter Hari ini/Semua, filter Semua dibatasi 30 hari terakhir) dan memiliki menu Scan. Setelah QR dipindai, alat X-Ray menampilkan halaman Pilih Bagian sebelum Form Pengecekan, sedangkan alat lain langsung membuka Form Pengecekan; catatan diisi melalui popup. Menu Keluar tersedia bagi kedua aktor.
 
 ### 5.3.2 Rancangan Halaman
 
@@ -256,7 +256,7 @@ Rancangan halaman utama untuk setiap fungsi ditunjukkan pada Tabel 5.11. Gambar 
 | 5.11 | Tugas Form | Admin | Mengelola poin uji | Daftar tugas, tambah/ubah/hapus poin uji | KF-05 |
 | 5.12 | Pengguna | Admin | Mengelola akun | Pencarian, tabel, modal tambah/ubah, pengaturan status aktif | KF-02 |
 | 5.13 | Riwayat | Admin | Menelusuri hasil pemeriksaan | Pencarian, filter kategori dan status, badge status, modal detail | KF-11 |
-| 5.14 | Beranda Petugas | Petugas | Melihat riwayat sendiri | Filter Hari ini/Semua, kartu riwayat, detail catatan, tombol Scan | KF-10 |
+| 5.14 | Beranda Petugas | Petugas | Melihat riwayat sendiri | Filter Hari ini/Semua (30 hari terakhir), kartu riwayat, detail catatan, tombol Scan | KF-10 |
 | 5.15 | Scan QR | Petugas | Membaca QR alat | Tampilan kamera, pesan galat bila alat tidak ditemukan | KF-08 |
 | 5.16 | Pilih Bagian X-Ray | Petugas | Memilih form X-Ray | Kartu Atas-Bawah dan Samping dengan badge Selesai | KF-08 |
 | 5.17 | Form Pengecekan | Petugas | Mengisi checklist | Gambar panduan (zoom), daftar poin dengan tombol Terpenuhi/Tidak, popup catatan, tombol Simpan | KF-08 |

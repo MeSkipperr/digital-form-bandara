@@ -146,6 +146,9 @@
 #### 4.1.2 Flowmap Sistem Usulan (To-Be)
 > [Gambar 4.2 Flowmap Sistem Usulan] + [isi: penjelasan & perbaikan dibanding sistem lama.]
 
+#### 4.1.3 Flowmap per Aktor
+> [Gambar 4.2a Flowmap Admin] [Gambar 4.2b Flowmap Petugas] [Gambar 4.2c Flowmap Penjadwal Sistem] [Gambar 4.2d Flowmap Google Drive] + [isi: penjelasan singkat alur tiap aktor.]
+
 ### 4.2 Use Case Diagram
 > [Gambar 4.3 Use Case Diagram] + [isi: penjelasan aktor, use case, include/extend, system boundary.]
 
