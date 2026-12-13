@@ -93,17 +93,13 @@
 
         @foreach ($daftarFormAlat as $formAlat)
             <x-modal id="modal-lepas-form-{{ $formAlat->id }}" title="Lepas Form" description="Form tetap tersedia di halaman Form dan dapat dipasang lagi.">
-                @if ($formAlat->riwayat_tercatat_count > 0)
-                    <x-danger-alert>{{ $formAlat->templateForm->nama }} sudah memiliki {{ $formAlat->riwayat_tercatat_count }} riwayat pengecekan di alat ini, sehingga tidak dapat dilepas agar riwayatnya tetap tersimpan.</x-danger-alert>
-                @else
-                    <x-danger-alert>{{ $formAlat->templateForm->nama }} akan dilepas dari alat {{ $alat->id }} beserta pengecekan yang masih tertunda.</x-danger-alert>
-                @endif
+                <x-danger-alert>{{ $formAlat->templateForm->nama }} akan dilepas dari {{ $alat->id }}.</x-danger-alert>
 
                 <form method="post" action="{{ route('admin.alat.form.destroy', [$alat, $formAlat]) }}" class="mt-8 flex items-center justify-end gap-3">
                     @csrf
                     @method('delete')
                     <x-button variant="secondary" class="w-25" data-modal-close>Batal</x-button>
-                    <x-button type="submit" variant="danger" class="w-33" :disabled="$formAlat->riwayat_tercatat_count > 0">Lepas Form</x-button>
+                    <x-button type="submit" variant="danger" class="w-33">Lepas Form</x-button>
                 </form>
             </x-modal>
         @endforeach

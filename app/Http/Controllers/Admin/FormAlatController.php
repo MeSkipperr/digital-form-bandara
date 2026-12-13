@@ -67,7 +67,7 @@ class FormAlatController extends Controller
     }
 
     /**
-     * Unassign a form. Riwayat an officer already filled stays as history, so such a form cannot be removed.
+     * Unassign a form. Riwayat an officer already filled stays as history with its alat set to null.
      */
     public function destroy(Alat $alat, FormAlat $formAlat): RedirectResponse
     {
@@ -75,12 +75,7 @@ class FormAlatController extends Controller
 
         $namaForm = $formAlat->templateForm->nama;
 
-        if ($formAlat->punyaRiwayatTercatat()) {
-            return redirect()->route('admin.alat.form.index', $alat)
-                ->withErrors(['form' => "{$namaForm} sudah memiliki riwayat pengecekan sehingga tidak dapat dilepas dari alat."]);
-        }
-
-        $formAlat->hapusBesertaRiwayatTertunda();
+        $formAlat->lepasDariAlat();
 
         return redirect()->route('admin.alat.form.index', $alat)->with('status', "{$namaForm} berhasil dilepas dari alat.");
     }

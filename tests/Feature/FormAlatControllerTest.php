@@ -141,17 +141,43 @@ class FormAlatControllerTest extends TestCase
         $this->assertModelExists($formAlat->templateForm);
     }
 
-    public function test_destroy_refuses_a_form_with_filled_riwayat(): void
+    public function test_destroy_keeps_filled_riwayat_with_an_empty_alat(): void
     {
         $formAlat = FormAlat::factory()->for(TemplateForm::factory()->state(['nama' => 'Form Xray Atas']))->create();
+        $alat = $formAlat->alat;
+        $riwayat = RiwayatPengecekan::factory()->for($formAlat)->terlewati()->create();
+        $riwayatTertunda = RiwayatPengecekan::factory()->for($formAlat)->tertunda()->create();
+
+        $this->delete(route('admin.alat.form.destroy', [$alat, $formAlat]))
+            ->assertRedirect(route('admin.alat.form.index', $alat))
+            ->assertSessionHas('status', 'Form Xray Atas berhasil dilepas dari alat.')
+            ->assertSessionHasNoErrors();
+
+        $this->assertModelExists($riwayat);
+        $this->assertModelMissing($riwayatTertunda);
+        $this->assertDatabaseHas('form_alat', ['id' => $formAlat->id, 'id_alat' => null, 'id_template_form' => $formAlat->id_template_form]);
+        $this->assertSame($formAlat->id, $riwayat->fresh()->id_form_alat);
+        $this->assertNull($riwayat->fresh()->formAlat->alat);
+        $this->assertModelExists($alat);
+
+        $this->get(route('admin.alat.form.index', $alat))
+            ->assertViewHas('daftarFormAlat', fn ($daftarFormAlat) => $daftarFormAlat->isEmpty());
+    }
+
+    public function test_a_released_form_with_riwayat_can_be_assigned_again(): void
+    {
+        $alat = Alat::factory()->create();
+        $templateForm = TemplateForm::factory()->for($alat->kategoriAlat, 'kategoriAlat')->create();
+        $formAlat = FormAlat::factory()->for($alat)->for($templateForm)->create();
         $riwayat = RiwayatPengecekan::factory()->for($formAlat)->terlewati()->create();
 
-        $this->delete(route('admin.alat.form.destroy', [$formAlat->alat, $formAlat]))
-            ->assertRedirect(route('admin.alat.form.index', $formAlat->alat))
-            ->assertSessionHasErrors(['form' => 'Form Xray Atas sudah memiliki riwayat pengecekan sehingga tidak dapat dilepas dari alat.']);
+        $this->delete(route('admin.alat.form.destroy', [$alat, $formAlat]));
 
-        $this->assertModelExists($formAlat);
-        $this->assertModelExists($riwayat);
+        $this->post(route('admin.alat.form.store', $alat), ['id_template_form' => [$formAlat->id_template_form]])
+            ->assertSessionHas('status', 'Form berhasil dipasang ke alat.');
+
+        $this->assertDatabaseHas('form_alat', ['id_alat' => $alat->id, 'id_template_form' => $formAlat->id_template_form]);
+        $this->assertSame($formAlat->id, $riwayat->fresh()->id_form_alat);
     }
 
     public function test_destroy_of_a_form_assigned_to_another_alat_is_not_found(): void

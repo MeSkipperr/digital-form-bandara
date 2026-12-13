@@ -11,8 +11,8 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
 
 #[Table(name: 'form_alat', timestamps: false)]
 #[Fillable(['id_alat', 'id_template_form'])]
@@ -74,6 +74,25 @@ class FormAlat extends Model
     }
 
     /**
+     * Unassign this form from its alat. The pending (`tertunda`) riwayat are deleted. When an officer already recorded
+     * a riwayat, the row stays as history with its alat set to null, so the riwayat still shows the form; otherwise the
+     * row is deleted too.
+     */
+    public function lepasDariAlat(): void
+    {
+        DB::transaction(function (): void {
+            if ($this->punyaRiwayatTercatat()) {
+                $this->riwayatPengecekan()->where('status', 'tertunda')->delete();
+                $this->update(['id_alat' => null]);
+
+                return;
+            }
+
+            $this->hapusBesertaRiwayatTertunda();
+        });
+    }
+
+    /**
      * Delete this form_alat with its pending (`tertunda`) riwayat, the empty rows generated every day.
      * Check punyaRiwayatTercatat() first: the riwayat that remain would lose both their alat and their form.
      */
@@ -101,7 +120,7 @@ class FormAlat extends Model
     }
 
     public function kodeTerenkripsi(): string
-{
-    return Crypt::encryptString((string) $this->id);
-}
+    {
+        return Crypt::encryptString((string) $this->id);
+    }
 }
