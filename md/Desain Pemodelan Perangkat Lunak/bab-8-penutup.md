@@ -43,6 +43,6 @@ Lampiran 2. Tautan repositori kode sumber: [isi: tautan repositori]
 
 Lampiran 3. Tautan prototype Figma (design system, halaman admin, dan halaman petugas): [isi: tautan Figma]
 
-Lampiran 4. Hasil pengujian otomatis (php artisan test): 99 test lulus dengan 396 assertion.
+Lampiran 4. Hasil pengujian otomatis (php artisan test): 104 test lulus dengan 422 assertion.
 
 Lampiran 5. Dokumentasi diskusi dengan petugas bandara: [isi: foto atau catatan diskusi]

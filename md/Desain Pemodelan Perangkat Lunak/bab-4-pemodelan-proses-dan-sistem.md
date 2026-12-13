@@ -48,14 +48,12 @@ flowchart TB
   end
   subgraph Petugas
     P1["Login (KF-01)"] --> P2["Scan QR alat (KF-08)"]
-    P3["Pilih bagian: atas-bawah / samping (KF-08)"]
     P4["Isi checklist Terpenuhi/Tidak + catatan (KF-08)"]
     P5["Lihat riwayat pemeriksaan sendiri (KF-10)"]
   end
   subgraph Sistem
     S1["Buat riwayat 'tertunda' untuk setiap form terpasang (KF-07)"]
     S2{Alat ditemukan & punya form?}
-    S3{Kategori X-Ray?}
     S4{Semua poin dijawab?}
     S5["Simpan riwayat, perbarui status alat (KF-08)"]
     S6["Buat PDF hasil & simpan di server (KF-09)"]
@@ -67,9 +65,7 @@ flowchart TB
   A4 --> J1 --> S1 --> P1
   P2 --> S2
   S2 -- Tidak --> P2
-  S2 -- Ya --> S3
-  S3 -- Ya --> P3 --> P4
-  S3 -- Tidak --> P4
+  S2 -- Ya --> P4
   P4 --> S4
   S4 -- Tidak --> P4
   S4 -- Ya --> S5 --> S6 --> S7
@@ -78,7 +74,7 @@ flowchart TB
   S7 --> A5
 ```
 
-Pada sistem usulan, admin menyiapkan data pengguna, kategori, template form dan poin uji, menambahkan alat, memasang form yang sekategori, serta mengunduh dan mencetak QR untuk ditempel pada alat (KF-02 sampai KF-06). Penjadwal Sistem menjalankan perintah riwayat-pengecekan:generate pukul 00.00 WITA untuk membuat riwayat berstatus tertunda bagi setiap form terpasang (KF-07). Petugas login, memindai QR alat, memilih bagian (untuk alat X-Ray), dan mengisi checklist Terpenuhi/Tidak beserta catatan (KF-01, KF-08). Sistem memeriksa bahwa alat ditemukan dan memiliki form serta seluruh poin terjawab; setelah itu sistem menyimpan riwayat, memperbarui status alat, membuat PDF hasil, dan mengunggahnya ke Google Drive (KF-09). Petugas dapat melihat riwayat pemeriksaannya sendiri (KF-10), sedangkan admin memantau dasbor dan riwayat tanpa rekap manual (KF-11, KF-12). Dibandingkan sistem berjalan, identitas alat dibaca dari QR, semua poin wajib diisi, pemeriksaan yang belum dikerjakan terlihat sebagai tertunda, status alat diperbarui langsung, dan arsip berupa PDF di Google Drive.
+Pada sistem usulan, admin menyiapkan data pengguna, kategori, template form dan poin uji, menambahkan alat, memasang form yang sekategori, serta mengunduh dan mencetak QR untuk ditempel pada alat (KF-02 sampai KF-06). Penjadwal Sistem menjalankan perintah riwayat-pengecekan:generate pukul 00.00 WITA untuk membuat riwayat berstatus tertunda bagi setiap form terpasang (KF-07). Petugas login, memindai QR alat, dan mengisi checklist Terpenuhi/Tidak beserta catatan (KF-01, KF-08). Sistem memeriksa bahwa alat ditemukan dan memiliki form serta seluruh poin terjawab; setelah itu sistem menyimpan riwayat, memperbarui status alat, membuat PDF hasil, dan mengunggahnya ke Google Drive (KF-09). Petugas dapat melihat riwayat pemeriksaannya sendiri (KF-10), sedangkan admin memantau dasbor dan riwayat tanpa rekap manual (KF-11, KF-12). Dibandingkan sistem berjalan, identitas alat dibaca dari QR, semua poin wajib diisi, pemeriksaan yang belum dikerjakan terlihat sebagai tertunda, status alat diperbarui langsung, dan arsip berupa PDF di Google Drive.
 
 ### 4.1.3 Flowmap per Aktor
 
@@ -138,7 +134,7 @@ flowchart TB
   P1([Mulai]) --> P2["Login sebagai Petugas (KF-01)"]
   P2 --> P3{"Kredensial benar & akun aktif?"}
   P3 -- Tidak --> P4["Tampilkan pesan galat"] --> P2
-  P3 -- Ya --> P5["Beranda: riwayat pemeriksaan sendiri, filter Hari ini / Semua 30 hari terakhir (KF-10)"]
+  P3 -- Ya --> P5["Beranda: riwayat pemeriksaan sendiri, filter Hari Ini / 30 Hari Terakhir (KF-10)"]
   P5 --> P6{"Pilih tindakan"}
   P6 -- "Lihat detail riwayat" --> P7["Buka detail & catatan pemeriksaan"] --> P5
   P6 -- Keluar --> P8["Logout (KF-01)"] --> P9([Selesai])
@@ -229,7 +225,6 @@ flowchart LR
     UC07(["UC-07 Membuat Daftar Pemeriksaan Harian"])
     UC08(["UC-08 Melakukan Pemeriksaan Alat"])
     UC08a(["UC-08a Memindai QR Alat"])
-    UC08b(["UC-08b Memilih Bagian Form (X-Ray)"])
     UC09(["UC-09 Mengarsipkan Hasil Pemeriksaan (PDF & Google Drive)"])
     UC10(["UC-10 Melihat Riwayat Pemeriksaan Pribadi"])
     UC11(["UC-11 Melihat Riwayat Pengecekan"])
@@ -253,14 +248,13 @@ flowchart LR
   UC03 -.->|"extend"| UC04
   UC03 -.->|"extend"| UC05
   UC08 -.->|"include"| UC08a
-  UC08b -.->|"extend (alat X-Ray)"| UC08
   UC08 -.->|"include"| UC09
 
   classDef aktor fill:#E8F1FB,stroke:#1D4E89,stroke-width:2px
   class Admin,Petugas,Penjadwal,Drive aktor
 ```
 
-Use case diagram memuat empat aktor, yaitu Admin, Petugas, Penjadwal Sistem (aktor waktu), dan Google Drive (sistem eksternal), serta use case di dalam batas sistem Sistem Informasi Monitoring Peralatan Keamanan Penerbangan. Garis lurus menunjukkan asosiasi aktor dengan use case, sedangkan garis putus-putus berpanah menunjukkan relasi include dan extend. UC-03 meng-extend UC-04 dan UC-05 karena kategori dapat dikelola langsung dari modal Kelola Kategori pada halaman Alat dan Form. UC-08 meng-include UC-08a (Memindai QR Alat) yang selalu terjadi dan UC-09 (Mengarsipkan Hasil Pemeriksaan) yang selalu dijalankan setelah checklist tersimpan, sedangkan UC-08b (Memilih Bagian Form) meng-extend UC-08 hanya untuk alat X-Ray. UC-08a dan UC-08b adalah langkah dari KF-08 sehingga tidak memiliki kebutuhan dan diagram tersendiri. Hubungan use case dengan kebutuhan fungsional dan aktor ditunjukkan pada Tabel 4.1.
+Use case diagram memuat empat aktor, yaitu Admin, Petugas, Penjadwal Sistem (aktor waktu), dan Google Drive (sistem eksternal), serta use case di dalam batas sistem Sistem Informasi Monitoring Peralatan Keamanan Penerbangan. Garis lurus menunjukkan asosiasi aktor dengan use case, sedangkan garis putus-putus berpanah menunjukkan relasi include dan extend. UC-03 meng-extend UC-04 dan UC-05 karena kategori dapat dikelola langsung dari modal Kelola Kategori pada halaman Alat dan Form. UC-08 meng-include UC-08a (Memindai QR Alat) yang selalu terjadi dan UC-09 (Mengarsipkan Hasil Pemeriksaan) yang selalu dijalankan setelah checklist tersimpan. UC-08a adalah langkah dari KF-08 sehingga tidak memiliki kebutuhan dan diagram tersendiri. Hubungan use case dengan kebutuhan fungsional dan aktor ditunjukkan pada Tabel 4.1.
 
 **Tabel 4.1 Hubungan Use Case, Kebutuhan Fungsional, dan Aktor**
 
@@ -273,7 +267,7 @@ Use case diagram memuat empat aktor, yaitu Admin, Petugas, Penjadwal Sistem (akt
 | UC-05 Mengelola Template Form & Poin Uji | KF-05 | Admin |
 | UC-06 Memasang Form ke Alat | KF-06 | Admin |
 | UC-07 Membuat Daftar Pemeriksaan Harian | KF-07 | Penjadwal Sistem |
-| UC-08 Melakukan Pemeriksaan Alat (+ UC-08a, UC-08b) | KF-08 | Petugas |
+| UC-08 Melakukan Pemeriksaan Alat (+ UC-08a) | KF-08 | Petugas |
 | UC-09 Mengarsipkan Hasil Pemeriksaan (PDF & Google Drive) | KF-09 | Google Drive (sekunder), dipicu dari UC-08 |
 | UC-10 Melihat Riwayat Pemeriksaan Pribadi | KF-10 | Petugas |
 | UC-11 Melihat Riwayat Pengecekan | KF-11 | Admin |
@@ -365,7 +359,7 @@ Setiap use case dijabarkan dalam satu tabel use case description yang memuat nam
 | Alur Utama | 1. Admin membuka detail alat lalu Kelola Form. 2. Sistem menampilkan form terpasang dan template sekategori yang belum terpasang. 3. Admin memilih Tambah Form, mencentang template, lalu Simpan. 4. Sistem memastikan template sekategori dan belum terpasang pada alat itu. 5. Sistem menyimpan baris form_alat untuk tiap template. 6. Sistem menampilkan pesan sukses. |
 | Output | Daftar form pada alat terbarui |
 | Postcondition | Form masuk daftar pemeriksaan harian berikutnya (UC-07) dan dapat dipilih petugas |
-| Alternatif/Exception | 3a. Lihat tugas: admin membuka form terpasang → sistem menampilkan poin uji (hanya baca). 3b. Lepas form: sistem menolak bila form sudah memiliki riwayat terisi; bila belum, sistem menghapus form_alat beserta riwayat tertunda. 4a. Beda kategori atau sudah terpasang → ditolak dengan pesan galat. |
+| Alternatif/Exception | 3a. Lihat tugas: admin membuka form terpasang → sistem menampilkan poin uji (hanya baca). 3b. Lepas form: admin memilih form terpasang → Lepas → konfirmasi; sistem menghapus riwayat tertunda, lalu menghapus form_alat bila belum memiliki riwayat terisi atau mengosongkan id_alat-nya bila sudah (riwayat terisi tetap tersimpan). 4a. Beda kategori atau sudah terpasang → ditolak dengan pesan galat. |
 
 **Tabel 4.8 Use Case Description UC-07 Membuat Daftar Pemeriksaan Harian**
 
@@ -385,15 +379,15 @@ Setiap use case dijabarkan dalam satu tabel use case description yang memuat nam
 
 | Item | Isi |
 | --- | --- |
-| Nama Use Case | UC-08 Melakukan Pemeriksaan Alat (termasuk UC-08a Memindai QR Alat dan UC-08b Memilih Bagian Form) |
+| Nama Use Case | UC-08 Melakukan Pemeriksaan Alat (termasuk UC-08a Memindai QR Alat) |
 | Aktor | Petugas |
 | Tujuan | Mencatat hasil pemeriksaan satu form pada satu alat, dari pemindaian QR sampai status alat terbarui |
 | Precondition | Petugas login; QR tertempel di alat; izin kamera diberikan; alat memiliki form terpasang |
-| Input | Gambar QR, pilihan form (khusus X-Ray), jawaban setiap poin uji (Terpenuhi/Tidak), catatan (opsional, maksimal 1000 karakter) |
-| Alur Utama | 1. Petugas membuka menu Scan. 2. (UC-08a) Kamera membaca QR, sistem mengambil ID alat (ID polos atau segmen terakhir URL). 3. Sistem mencari alat beserta form terpasang. 4. Bila alat bukan X-Ray, sistem langsung membuka form pertama. 5. Sistem menampilkan nama alat, gambar panduan, dan daftar poin uji. 6. Petugas menjawab setiap poin, menambah catatan bila perlu, lalu menekan Simpan. 7. Sistem memvalidasi semua poin terjawab. 8. Sistem menentukan status hasil (kurang_bagus bila ada satu "Tidak", selain itu bagus). 9. Dalam satu transaksi, sistem memperbarui riwayat tertunda terbaru (atau membuat baru), mengisi petugas dan waktu, lalu memperbarui status alat (X-Ray: gabungan hasil terakhir semua bagian). 10. Sistem menjalankan UC-09 Mengarsipkan Hasil Pemeriksaan. 11. Sistem menampilkan pesan sukses dan kembali ke Beranda (X-Ray: kembali ke pilihan bagian). |
+| Input | Gambar QR, jawaban setiap poin uji (Terpenuhi/Tidak), catatan (opsional, maksimal 1000 karakter; wajib bila ada poin "Tidak") |
+| Alur Utama | 1. Petugas membuka menu Scan. 2. (UC-08a) Kamera membaca QR, sistem mengambil ID alat (ID polos atau segmen terakhir URL) lalu mengirimkannya ke server. 3. Sistem memvalidasi format kode dan memastikan alat terdaftar. 4. Sistem mengenkripsi ID alat menjadi token, lalu mengarahkan Petugas ke URL pemeriksaan yang memuat token tersebut sehingga ID asli tidak tampil pada URL. 5. Sistem mendekripsi token, mencari alat beserta form terpasang, lalu membuka form pemeriksaan (ID form juga berupa token terenkripsi pada URL). 6. Sistem menampilkan nama alat, gambar panduan, dan daftar poin uji. 7. Petugas menjawab setiap poin, menambah catatan bila perlu, lalu menekan Simpan. 8. Sistem mendekripsi token form dan memvalidasi semua poin terjawab. 9. Sistem menentukan status hasil (kurang_bagus bila ada satu "Tidak", selain itu bagus). 10. Dalam satu transaksi, sistem memperbarui riwayat tertunda terbaru (atau membuat baru), mengisi petugas dan waktu, lalu memperbarui status alat (perlu_perbaikan bila ada satu "Tidak", selain itu bagus). 11. Sistem menjalankan UC-09 Mengarsipkan Hasil Pemeriksaan. 12. Sistem menampilkan pesan sukses dan kembali ke Beranda. |
 | Output | Riwayat tersimpan, status alat terbarui, pesan sukses |
 | Postcondition | Riwayat tidak lagi tertunda; muncul pada riwayat admin (UC-11), riwayat petugas (UC-10), dan dasbor (UC-12) |
-| Alternatif/Exception | 3a. Alat tidak ditemukan → kembali ke Scan dengan pesan. 3b. Alat belum punya form → kembali ke Scan dengan pesan. 4a. (UC-08b) Alat X-Ray → sistem menampilkan daftar form beserta tanda Selesai, petugas memilih satu form, lanjut ke langkah 5; setelah simpan kembali ke pilihan form. 7a. Ada poin kosong → kembali ke form dengan pesan "Semua poin pengecekan wajib diisi." |
+| Alternatif/Exception | 3a. Format kode QR tidak valid → kembali ke Scan dengan pesan "Format kode QR alat tidak valid." 3b. Alat tidak terdaftar → kembali ke Scan dengan pesan. 5a. Token pada URL tidak valid atau telah dimodifikasi → kembali ke Scan dengan pesan "Tautan alat tidak valid atau telah dimodifikasi." 5b. Alat belum punya form → kembali ke Scan dengan pesan. 8a. Ada poin kosong → kembali ke form dengan pesan "Semua poin pengecekan wajib diisi." 8b. Ada poin "Tidak" tetapi catatan kosong → kembali ke form dengan pesan "Catatan wajib diisi karena terdapat item yang kurang bagus." 8c. Form yang sama sudah disimpan oleh Petugas yang sama dalam 15 detik terakhir → tidak disimpan ulang, kembali ke Beranda dengan pesan "Laporan pengecekan sebelumnya sudah tersimpan." |
 
 **Tabel 4.10 Use Case Description UC-09 Mengarsipkan Hasil Pemeriksaan (PDF & Google Drive)**
 
@@ -417,11 +411,11 @@ Setiap use case dijabarkan dalam satu tabel use case description yang memuat nam
 | Aktor | Petugas |
 | Tujuan | Memastikan pemeriksaan yang dikerjakan sendiri sudah tercatat |
 | Precondition | Petugas login |
-| Input | Filter Hari ini / Semua (30 hari terakhir) |
+| Input | Filter Hari Ini / 30 Hari Terakhir |
 | Alur Utama | 1. Petugas membuka Beranda. 2. Sistem mengambil riwayat milik petugas yang login dengan status selain tertunda (filter bawaan: hari ini). 3. Sistem menampilkan kartu riwayat (alat, form, status, waktu), terbaru di atas. 4. Petugas membuka detail untuk melihat catatan. |
 | Output | Daftar riwayat pribadi |
 | Postcondition | - (hanya baca) |
-| Alternatif/Exception | 1a. Petugas memilih filter Semua → sistem menampilkan riwayat miliknya dalam 30 hari terakhir (riwayat yang lebih lama tidak ditampilkan). 2a. Belum ada riwayat → tampil keadaan kosong. |
+| Alternatif/Exception | 1a. Petugas memilih filter 30 Hari Terakhir → sistem menampilkan riwayat miliknya sejak 30 hari ke belakang (riwayat yang lebih lama tidak ditampilkan). 2a. Belum ada riwayat → tampil keadaan kosong. |
 
 **Tabel 4.12 Use Case Description UC-11 Melihat Riwayat Pengecekan**
 
@@ -710,9 +704,10 @@ flowchart TB
     s2{"Sekategori & belum terpasang?"}
     s3["Tampilkan pesan galat"]
     s4["Simpan form_alat untuk tiap template"]
-    s5{"Sudah punya riwayat terisi?"}
-    s6["Tolak dengan pesan galat"]
-    s7["Hapus form_alat beserta riwayat tertunda"]
+    s5["Hapus riwayat tertunda"]
+    s6{"Sudah punya riwayat terisi?"}
+    s7["Kosongkan id_alat pada form_alat"]
+    s9["Hapus form_alat"]
     s8["Tampilkan daftar form pada alat + pesan sukses"]
     z(["Selesai"])
   end
@@ -727,14 +722,15 @@ flowchart TB
   s4 --> s8
   a2 -->|"Lepas"| a4
   a4 --> s5
-  s5 -->|"Ya"| s6
-  s6 --> z
-  s5 -->|"Tidak"| s7
+  s5 --> s6
+  s6 -->|"Ya"| s7
+  s6 -->|"Tidak"| s9
   s7 --> s8
+  s9 --> s8
   s8 --> z
 ```
 
-AD-06 menunjukkan admin memasang atau melepas form pada alat. Pemasangan hanya diterima bila template sekategori dan belum terpasang. Pelepasan ditolak bila form sudah memiliki riwayat terisi; bila belum, form_alat beserta riwayat tertunda dihapus.
+AD-06 menunjukkan admin memasang atau melepas form pada alat. Pemasangan hanya diterima bila template sekategori dan belum terpasang. Pelepasan selalu diterima: riwayat tertunda dihapus, lalu form_alat dihapus bila belum memiliki riwayat terisi atau id_alat-nya dikosongkan bila sudah, sehingga riwayat terisi tetap tersimpan.
 
 [Gambar 4.10 Activity Diagram Membuat Daftar Pemeriksaan Harian — sisipkan diagram]
 
@@ -777,7 +773,6 @@ flowchart TB
     p0(["Mulai"])
     p1["Buka menu Scan"]
     p2["Arahkan kamera ke QR alat (UC-08a)"]
-    p3["Pilih form"]
     p4["Jawab poin uji (Terpenuhi/Tidak)"]
     p5{"Masih ada poin?"}
     p6["Isi catatan (opsional)"]
@@ -785,12 +780,11 @@ flowchart TB
   end
   subgraph S["Sistem"]
     s1["Ambil ID alat dari QR"]
-    s2["Cari alat beserta form terpasang"]
+    s2["Validasi format & cek alat terdaftar"]
     s3{"Alat ada & punya form?"}
     s4["Kembali ke Scan dengan pesan galat"]
-    s5{"Kategori X-Ray?"}
-    s6["Tampilkan pilihan form + tanda Selesai (UC-08b)"]
-    s7["Buka form pertama alat"]
+    s5["Enkripsi ID alat menjadi token pada URL"]
+    s7["Buka form alat (ID form berupa token terenkripsi)"]
     s8["Tampilkan gambar panduan & poin uji"]
     s9{"Semua poin terjawab?"}
     s10["Kembali ke form dengan pesan wajib"]
@@ -809,10 +803,7 @@ flowchart TB
   s3 -->|"Tidak"| s4
   s4 --> z
   s3 -->|"Ya"| s5
-  s5 -->|"Ya"| s6
-  s6 --> p3
-  p3 --> s8
-  s5 -->|"Tidak"| s7
+  s5 --> s7
   s7 --> s8
   s8 --> p4
   p4 --> p5
@@ -830,7 +821,7 @@ flowchart TB
   s15 --> z
 ```
 
-AD-08 menunjukkan alur pemeriksaan oleh petugas: membuka menu Scan, mengarahkan kamera ke QR, dan sistem mencari alat. Bila alat tidak ditemukan atau belum memiliki form, petugas kembali ke Scan; untuk alat X-Ray petugas memilih form. Petugas menjawab seluruh poin uji, mengisi catatan, lalu menekan Simpan. Sistem memvalidasi, menentukan status hasil, memperbarui riwayat dan status alat, menjalankan pengarsipan (UC-09), dan menampilkan pesan sukses.
+AD-08 menunjukkan alur pemeriksaan oleh petugas: membuka menu Scan, mengarahkan kamera ke QR, dan sistem mencari alat. Bila alat tidak ditemukan atau belum memiliki form, petugas kembali ke Scan; bila ada, sistem mengenkripsi ID alat menjadi token pada URL lalu membuka form alat. Petugas menjawab seluruh poin uji, mengisi catatan, lalu menekan Simpan. Sistem memvalidasi, menentukan status hasil, memperbarui riwayat dan status alat, menjalankan pengarsipan (UC-09), dan menampilkan pesan sukses.
 
 [Gambar 4.12 Activity Diagram Mengarsipkan Hasil Pemeriksaan (PDF & Google Drive) — sisipkan diagram]
 
@@ -873,7 +864,7 @@ flowchart TB
   subgraph P["Petugas"]
     p0(["Mulai"])
     p1["Buka Beranda"]
-    p2{"Ganti filter ke Semua (30 hari terakhir)?"}
+    p2{"Ganti filter ke 30 Hari Terakhir?"}
     p3["Buka detail untuk melihat catatan"]
     z(["Selesai"])
   end
@@ -894,7 +885,7 @@ flowchart TB
   p3 --> z
 ```
 
-AD-10 menunjukkan petugas membuka Beranda sehingga sistem menampilkan riwayat milik petugas hari ini (status bukan tertunda); petugas dapat mengganti filter ke Semua, yang menampilkan riwayat dalam 30 hari terakhir, dan membuka detail untuk melihat catatan.
+AD-10 menunjukkan petugas membuka Beranda sehingga sistem menampilkan riwayat milik petugas hari ini (status bukan tertunda); petugas dapat mengganti filter ke 30 Hari Terakhir, yang menampilkan riwayat sejak 30 hari ke belakang, dan membuka detail untuk melihat catatan.
 
 [Gambar 4.14 Activity Diagram Melihat Riwayat Pengecekan — sisipkan diagram]
 
@@ -1206,20 +1197,21 @@ sequenceDiagram
     C-->>A: redirect + pesan sukses
   else Lepas
     V->>C: DELETE /admin/alat/{alat}/form/{formAlat}
-    C->>F: punyaRiwayatTercatat()
+    C->>F: lepasDariAlat()
+    F->>DB: BEGIN TRANSACTION, DELETE riwayat tertunda
     F->>DB: EXISTS riwayat tercatat
     DB-->>F: true / false
     alt sudah punya riwayat terisi
-      C-->>A: redirect + pesan galat
-    else belum punya riwayat
-      C->>F: hapusBesertaRiwayatTertunda()
-      F->>DB: DELETE riwayat tertunda, DELETE form_alat (satu transaksi)
-      C-->>A: redirect + pesan sukses
+      F->>DB: UPDATE form_alat SET id_alat = NULL
+    else belum punya riwayat terisi
+      F->>DB: DELETE form_alat
     end
+    F->>DB: COMMIT
+    C-->>A: redirect + pesan sukses
   end
 ```
 
-SD-06 menggambarkan FormAlatController menampilkan form terpasang beserta template sekategori yang belum terpasang. Pada alur Pasang, StoreFormAlatRequest memastikan template sekategori dan belum terpasang, lalu baris form_alat dibuat. Pada alur Lepas, controller memeriksa punyaRiwayatTercatat(); bila sudah ada riwayat terisi pelepasan ditolak, bila belum maka form_alat dan riwayat tertunda dihapus dalam satu transaksi.
+SD-06 menggambarkan FormAlatController menampilkan form terpasang beserta template sekategori yang belum terpasang. Pada alur Pasang, StoreFormAlatRequest memastikan template sekategori dan belum terpasang, lalu baris form_alat dibuat. Pada alur Lepas, controller memanggil lepasDariAlat() yang dalam satu transaksi menghapus riwayat tertunda, lalu menghapus form_alat bila belum ada riwayat terisi atau mengosongkan id_alat-nya bila sudah ada, sehingga riwayat terisi tetap tersimpan.
 
 [Gambar 4.22 Sequence Diagram Membuat Daftar Pemeriksaan Harian — sisipkan diagram]
 
@@ -1266,24 +1258,25 @@ sequenceDiagram
   P->>S: buka menu Scan (GET /petugas/scan, scan())
   P->>S: arahkan kamera ke QR
   S->>S: ambil ID alat (ID polos / segmen terakhir URL)
-  S->>C: GET /petugas/cek/{kode_alat}
+  S->>C: POST /petugas/scan/proses (kode_alat)
+  C->>C: validasi format kode
+  C->>A: find(kode)
+  A-->>C: alat / null
+  C-->>S: redirect GET /petugas/cek/{token} (token = Crypt::encryptString(id alat))
+  S->>C: GET /petugas/cek/{token} (cekAlat)
+  C->>C: Crypt::decryptString(token)
   C->>A: with(kategoriAlat, formAlat.templateForm)->find(kode)
   A->>DB: SELECT alat, form_alat, template_form
   DB-->>A: data
   A-->>C: alat / null
-  alt alat tidak ada atau belum punya form
+  alt token tidak valid, alat tidak ada, atau belum punya form
     C-->>P: redirect Scan + pesan galat
   else alat ditemukan
-    alt kategori X-Ray
-      C-->>P: view pilih-bagian (daftar form + tanda Selesai)
-      P->>C: pilih form
-    else kategori lain
-      C-->>P: redirect ke form pertama
-    end
-    P->>C: GET /petugas/form/{formAlat} (tampilForm)
+    C-->>P: redirect ke form alat (token form terenkripsi)
+    P->>C: GET /petugas/form/{token} (tampilForm)
     C->>F: masihTerpasang(), load alat.kategoriAlat, templateForm.tugas
     C-->>P: view form-pengecekan (gambar panduan + poin uji)
-    P->>C: POST /petugas/form/{formAlat} (jawaban, catatan)
+    P->>C: POST /petugas/form/{token} (jawaban, catatan)
     C->>C: validasi (semua poin wajib, catatan max 1000)
     alt validasi gagal
       C-->>P: kembali ke form + "Semua poin pengecekan wajib diisi."
@@ -1294,20 +1287,16 @@ sequenceDiagram
       R-->>C: riwayat / null
       C->>R: update / create(id_form_alat, id_pengguna, catatan, status, dicek_pada)
       R->>DB: UPDATE / INSERT riwayat_pengecekan
-      alt alat X-Ray
-        C->>C: sinkronkanStatusXray(id_alat)
-      else kategori lain
-        C->>A: update(status bagus / perlu_perbaikan)
-      end
+      C->>A: update(status bagus / perlu_perbaikan)
       A->>DB: UPDATE alat
       C->>DB: COMMIT
       Note over C: include UC-09 → SD-09 Mengarsipkan Hasil Pemeriksaan
-      C-->>P: redirect (X-Ray: Pilih Bagian, lainnya: Beranda) + pesan sukses
+      C-->>P: redirect Beranda + pesan sukses
     end
   end
 ```
 
-SD-08 menggambarkan alur utama petugas. Setelah halaman Scan membaca QR, PetugasController mencari alat beserta form terpasangnya; bila alat tidak ditemukan atau belum memiliki form, petugas dikembalikan ke Scan dengan pesan. Alat X-Ray menampilkan pilihan form, sedangkan alat lain langsung membuka form pertama. Saat Simpan, controller memvalidasi seluruh poin, menentukan status hasil, lalu dalam satu transaksi memperbarui atau membuat riwayat dan memperbarui status alat (X-Ray memakai sinkronkanStatusXray). Setelah transaksi selesai, UC-09 dijalankan dan petugas diarahkan kembali dengan pesan sukses.
+SD-08 menggambarkan alur utama petugas. Setelah halaman Scan membaca QR, PetugasController memvalidasi format kode, memastikan alat terdaftar, lalu mengenkripsi ID alat menjadi token pada URL sehingga ID asli tidak tampil. Token didekripsi untuk mencari alat beserta form terpasangnya; bila token tidak valid, alat tidak ditemukan, atau alat belum memiliki form, petugas dikembalikan ke Scan dengan pesan. Bila ada, form alat dibuka dengan ID form yang juga berupa token terenkripsi. Saat Simpan, controller memvalidasi seluruh poin, menentukan status hasil, lalu dalam satu transaksi memperbarui atau membuat riwayat dan memperbarui status alat. Setelah transaksi selesai, UC-09 dijalankan dan petugas diarahkan kembali dengan pesan sukses.
 
 [Gambar 4.24 Sequence Diagram Mengarsipkan Hasil Pemeriksaan (PDF & Google Drive) — sisipkan diagram]
 
@@ -1353,7 +1342,7 @@ sequenceDiagram
   C->>R: where(id_pengguna = Auth::id(), status bukan tertunda)
   alt filter hari ini
     C->>R: whereDate(dicek_pada, hari ini)
-  else filter semua
+  else filter 30 hari terakhir
     C->>R: where(dicek_pada >= 30 hari terakhir)
   end
   R->>DB: SELECT riwayat_pengecekan ORDER BY dicek_pada DESC, id DESC
@@ -1363,7 +1352,7 @@ sequenceDiagram
   V-->>P: kartu riwayat (detail catatan bisa dibuka)
 ```
 
-SD-10 menggambarkan petugas membuka Beranda. PetugasController mengambil riwayat milik pengguna yang login dengan status selain tertunda, menerapkan batas tanggal (hari ini untuk filter hari ini, atau 30 hari terakhir untuk filter semua), mengurutkan dari yang terbaru, lalu menampilkan kartu riwayat.
+SD-10 menggambarkan petugas membuka Beranda. PetugasController mengambil riwayat milik pengguna yang login dengan status selain tertunda, menerapkan batas tanggal (hari ini untuk filter Hari Ini, atau 30 hari ke belakang untuk filter 30 Hari Terakhir), mengurutkan dari yang terbaru, lalu menampilkan kartu riwayat.
 
 [Gambar 4.26 Sequence Diagram Melihat Riwayat Pengecekan — sisipkan diagram]
 
@@ -1488,6 +1477,7 @@ classDiagram
     +riwayatPengecekan() HasMany
     +masihTerpasang() bool
     +punyaRiwayatTercatat() bool
+    +lepasDariAlat() void
     +hapusBesertaRiwayatTertunda() void
     +lepasSebelumIndukDihapus() void
   }
@@ -1578,10 +1568,10 @@ classDiagram
   class PetugasController {
     +beranda(request) View
     +scan() View
-    +cekAlat(kode_alat) Response
-    +tampilForm(formAlat) View
-    +simpanForm(request, formAlat, driveService) RedirectResponse
-    -sinkronkanStatusXray(idAlat) void
+    +prosesScan(request) RedirectResponse
+    +cekAlat(token) RedirectResponse
+    +tampilForm(token) View
+    +simpanForm(request, token, driveService) RedirectResponse
   }
   class RiwayatPengecekanController {
     +index(request) View
@@ -1647,7 +1637,7 @@ classDiagram
   GenerateRiwayatPengecekanHarian ..> RiwayatPengecekan
 ```
 
-Semua controller adalah turunan Controller (generalization); konstanta JUMLAH_PER_HALAMAN bernilai 25 baris per halaman dan dipakai controller admin yang memakai pagination. Garis putus-putus pada diagram adalah relasi dependency: controller memakai model tanpa menyimpannya sebagai atribut. GenerateRiwayatPengecekanHarian adalah turunan Illuminate\Console\Command yang dipicu aktor Penjadwal Sistem (UC-07) melalui routes/console.php, bukan melalui HTTP. GoogleDriveService adalah satu-satunya class yang berhubungan dengan aktor Google Drive (UC-09), sedangkan Pdf adalah facade pustaka DomPDF (barryvdh/laravel-dompdf). Kode QR (UC-04) dibuat oleh komponen Blade qr-code dengan pustaka bacon/bacon-qr-code sehingga tidak menjadi class pada folder app/; pemindaian QR (UC-08a) dilakukan di browser oleh html5-qrcode lalu diteruskan ke PetugasController::cekAlat.
+Semua controller adalah turunan Controller (generalization); konstanta JUMLAH_PER_HALAMAN bernilai 25 baris per halaman dan dipakai controller admin yang memakai pagination. Garis putus-putus pada diagram adalah relasi dependency: controller memakai model tanpa menyimpannya sebagai atribut. GenerateRiwayatPengecekanHarian adalah turunan Illuminate\Console\Command yang dipicu aktor Penjadwal Sistem (UC-07) melalui routes/console.php, bukan melalui HTTP. GoogleDriveService adalah satu-satunya class yang berhubungan dengan aktor Google Drive (UC-09), sedangkan Pdf adalah facade pustaka DomPDF (barryvdh/laravel-dompdf). Kode QR (UC-04) dibuat oleh komponen Blade qr-code dengan pustaka bacon/bacon-qr-code sehingga tidak menjadi class pada folder app/; pemindaian QR (UC-08a) dilakukan di browser oleh html5-qrcode lalu diteruskan ke PetugasController::prosesScan.
 
 [Gambar 4.30 Class Diagram Validasi (FormRequest) — sisipkan diagram]
 
@@ -1717,7 +1707,7 @@ Kebutuhan keamanan KNF-03, KNF-04, KNF-05, dan KNF-06 bagian (c) belum digambar 
 | KF-05 Mengelola Template Form & Poin Uji | UC-05 | AD-05 (Gambar 4.8) | SD-05 (Gambar 4.20) | TemplateFormController, TugasController, Store/UpdateTemplateFormRequest, Store/UpdateTugasRequest, TemplateForm, Tugas, KategoriAlat, FormAlat |
 | KF-06 Memasang Form ke Alat | UC-06 | AD-06 (Gambar 4.9) | SD-06 (Gambar 4.21) | FormAlatController, StoreFormAlatRequest, FormAlat, Alat, TemplateForm |
 | KF-07 Membuat Daftar Pemeriksaan Harian | UC-07 | AD-07 (Gambar 4.10) | SD-07 (Gambar 4.22) | GenerateRiwayatPengecekanHarian, FormAlat, RiwayatPengecekan |
-| KF-08 Melakukan Pemeriksaan Alat | UC-08 (+ UC-08a, UC-08b) | AD-08 (Gambar 4.11) | SD-08 (Gambar 4.23) | PetugasController, Alat, KategoriAlat, FormAlat, TemplateForm, Tugas, RiwayatPengecekan, Pengguna |
+| KF-08 Melakukan Pemeriksaan Alat | UC-08 (+ UC-08a) | AD-08 (Gambar 4.11) | SD-08 (Gambar 4.23) | PetugasController, Alat, KategoriAlat, FormAlat, TemplateForm, Tugas, RiwayatPengecekan, Pengguna |
 | KF-09 Mengarsipkan Hasil Pemeriksaan (PDF & Google Drive) | UC-09 | AD-09 (Gambar 4.12) | SD-09 (Gambar 4.24) | PetugasController::simpanForm, Pdf (DomPDF), GoogleDriveService, RiwayatPengecekan, TemplateForm |
 | KF-10 Melihat Riwayat Pemeriksaan Pribadi | UC-10 | AD-10 (Gambar 4.13) | SD-10 (Gambar 4.25) | PetugasController::beranda, RiwayatPengecekan, FormAlat, Alat, TemplateForm, Pengguna |
 | KF-11 Melihat Riwayat Pengecekan | UC-11 | AD-11 (Gambar 4.14) | SD-11 (Gambar 4.26) | RiwayatPengecekanController, RiwayatPengecekan, FormAlat, Alat, TemplateForm, KategoriAlat |
@@ -1730,6 +1720,6 @@ Keterlacakan aktor terhadap use case ditunjukkan pada Tabel 4.16. Nama use case,
 | Aktor | Use case yang diikuti |
 | --- | --- |
 | Admin | UC-01, UC-02, UC-03, UC-04, UC-05, UC-06, UC-11, UC-12 |
-| Petugas | UC-01, UC-08 (UC-08a, UC-08b), UC-10 |
+| Petugas | UC-01, UC-08 (UC-08a), UC-10 |
 | Penjadwal Sistem | UC-07 |
 | Google Drive | UC-09 |

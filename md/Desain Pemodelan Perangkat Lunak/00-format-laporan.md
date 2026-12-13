@@ -241,7 +241,7 @@
 #### 5.3.2 Rancangan Halaman
 > [untuk setiap halaman: Gambar 5.x + nama halaman, pengguna, tujuan, komponen utama, fungsi tombol/menu.]
 > Halaman: Login, Dasbor, Daftar Alat, Detail Alat, Form pada Alat, Template Form, Tugas Form, Pengguna, Riwayat,
-> Beranda Petugas, Scan QR, Pilih Bagian X-Ray, Form Pengecekan, Dokumen PDF Hasil (Gambar 5.5 s.d. 5.18; setiap halaman memuat kode KF).
+> Beranda Petugas, Scan QR, Form Pengecekan, Dokumen PDF Hasil (Gambar 5.5 s.d. 5.17; setiap halaman memuat kode KF).
 
 #### 5.3.3 Prototype
 > [isi: link Figma, screenshot, alur interaksi petugas & admin, penjelasan.]

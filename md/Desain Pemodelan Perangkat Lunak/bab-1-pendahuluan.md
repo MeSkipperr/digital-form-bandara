@@ -42,9 +42,9 @@ Ruang lingkup sistem meliputi autentikasi pengguna, pengelolaan data pengguna, k
 | Admin | Kelola template form (beserta gambar panduan) dan tugas/poin uji | KF-05 |
 | Admin | Memasang dan melepas form pada alat (harus sekategori) | KF-06 |
 | Penjadwal Sistem | Membuat riwayat tertunda untuk setiap form terpasang setiap 00.00 WITA | KF-07 |
-| Petugas | Memindai QR alat, memilih bagian X-Ray (atas-bawah/samping), mengisi checklist dan catatan, menyimpan, dan memperbarui status alat | KF-08 |
+| Petugas | Memindai QR alat, mengisi checklist dan catatan, menyimpan, dan memperbarui status alat | KF-08 |
 | Google Drive (dipicu dari KF-08) | Membuat PDF hasil, menyimpannya di server, dan mengunggahnya ke Google Drive | KF-09 |
-| Petugas | Beranda: riwayat pemeriksaan milik sendiri (hari ini / semua dalam 30 hari terakhir) | KF-10 |
+| Petugas | Beranda: riwayat pemeriksaan milik sendiri (filter Hari Ini / 30 Hari Terakhir) | KF-10 |
 | Admin | Melihat riwayat pengecekan (cari, filter kategori dan status, detail) | KF-11 |
 | Admin | Melihat dasbor (status alat, form per hari 7/30 hari, progres hari ini, pengguna aktif) | KF-12 |
 
@@ -63,7 +63,7 @@ Sistem melibatkan dua aktor manusia dan dua aktor non-manusia sebagaimana ditunj
 | No | Pengguna/Aktor | Deskripsi | Aktivitas Utama |
 | --- | --- | --- | --- |
 | 1 | Admin | Aktor utama (manusia): pengelola sistem dan pemantau kondisi peralatan | Mengelola pengguna, kategori alat, alat, QR, template form dan tugas, serta pemasangan form; melihat riwayat dan dasbor |
-| 2 | Petugas | Aktor utama (manusia): petugas keamanan yang melakukan pemeriksaan harian alat di lapangan menggunakan HP | Login, memindai QR alat, memilih bagian X-Ray, mengisi checklist dan catatan, melihat riwayat pemeriksaan sendiri |
+| 2 | Petugas | Aktor utama (manusia): petugas keamanan yang melakukan pemeriksaan harian alat di lapangan menggunakan HP | Login, memindai QR alat, mengisi checklist dan catatan, melihat riwayat pemeriksaan sendiri |
 | 3 | Penjadwal Sistem (aktor waktu) | Proses otomatis Laravel Scheduler yang berjalan tanpa antarmuka | Membuat daftar pemeriksaan harian berstatus tertunda setiap 00.00 WITA |
 | 4 | Google Drive (aktor sekunder / sistem eksternal) | Layanan penyimpanan dokumen (sistem eksternal) | Menerima unggahan PDF hasil pemeriksaan yang dikirim sistem setelah petugas menyimpan checklist |
 

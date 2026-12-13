@@ -58,7 +58,7 @@ ERD sistem terdiri atas tujuh entitas, yaitu kategori_alat, alat, template_form,
 | Kategori Alat – Alat | 1 : N | Satu kategori memiliki banyak alat |
 | Kategori Alat – Template Form | 1 : N | Satu kategori memiliki banyak template form |
 | Template Form – Tugas | 1 : N | Satu template berisi banyak poin uji |
-| Alat – Template Form (melalui Form Alat) | M : N | Satu alat dapat dipasangi beberapa form (X-Ray: dua form) dan satu form dapat dipakai banyak alat |
+| Alat – Template Form (melalui Form Alat) | M : N | Satu alat dapat dipasangi beberapa form dan satu form dapat dipakai banyak alat |
 | Form Alat – Riwayat Pengecekan | 1 : N | Satu pemasangan form menghasilkan satu riwayat per hari |
 | Pengguna – Riwayat Pengecekan | 1 : N (opsional) | Satu petugas mengisi banyak riwayat; riwayat tertunda belum memiliki pengisi |
 
@@ -106,7 +106,7 @@ Basis data terdiri atas tujuh tabel yang strukturnya ditunjukkan pada Tabel 5.3 
 | id | BIGINT UNSIGNED AUTO_INCREMENT | PK | ID template form |
 | id_kategori_alat | BIGINT UNSIGNED | FK → kategori_alat.id | Kategori alat yang boleh memakai form |
 | path_gambar | VARCHAR(255) NULL | - | Lokasi file gambar panduan |
-| nama | VARCHAR(100) | - | Nama form, mis. X-Ray Atas-Bawah |
+| nama | VARCHAR(100) | - | Nama form, mis. Form Pengecekan Harian |
 
 **Tabel 5.6 Struktur Tabel tugas**
 
@@ -121,7 +121,7 @@ Basis data terdiri atas tujuh tabel yang strukturnya ditunjukkan pada Tabel 5.3 
 | Field | Tipe Data | Key | Keterangan |
 | --- | --- | --- | --- |
 | id | BIGINT UNSIGNED AUTO_INCREMENT | PK | ID pemasangan form pada alat |
-| id_alat | VARCHAR(20) NULL | FK → alat.id | Alat (ON UPDATE CASCADE, ON DELETE SET NULL) |
+| id_alat | VARCHAR(20) NULL | FK → alat.id | Alat (ON UPDATE CASCADE, ON DELETE SET NULL); dikosongkan saat form dilepas dari alat dan sudah memiliki riwayat terisi |
 | id_template_form | BIGINT UNSIGNED NULL | FK → template_form.id | Template form (ON DELETE SET NULL); pasangan (id_alat, id_template_form) bersifat unik |
 
 **Tabel 5.8 Struktur Tabel pengguna**
@@ -231,17 +231,17 @@ Login
 
 ```text
 Login
-└── [Petugas] Beranda (riwayat saya: Hari ini / Semua 30 hari terakhir)
-    ├── Scan QR ── [X-Ray] Pilih Bagian ── Form Pengecekan ── (popup) Catatan
+└── [Petugas] Beranda (riwayat saya: Hari Ini / 30 Hari Terakhir)
+    ├── Scan QR ── Form Pengecekan ── (popup) Catatan
     │           └── [lainnya] Form Pengecekan
     └── Logout
 ```
 
-Setelah login, admin diarahkan ke Dasbor dan dapat berpindah melalui menu Dasbor, Alat, Form, Pengguna, dan Riwayat. Dari menu Alat, admin membuka Detail Alat, lalu Form Terpasang dan Daftar Tugas Form; modal digunakan untuk tambah/ubah alat, Kelola Kategori, dan unduh QR. Menu Form membuka halaman Tugas (poin uji), sedangkan menu Pengguna dan Riwayat memakai modal untuk tambah/ubah dan detail. Petugas diarahkan ke Beranda (riwayat saya dengan filter Hari ini/Semua, filter Semua dibatasi 30 hari terakhir) dan memiliki menu Scan. Setelah QR dipindai, alat X-Ray menampilkan halaman Pilih Bagian sebelum Form Pengecekan, sedangkan alat lain langsung membuka Form Pengecekan; catatan diisi melalui popup. Menu Keluar tersedia bagi kedua aktor.
+Setelah login, admin diarahkan ke Dasbor dan dapat berpindah melalui menu Dasbor, Alat, Form, Pengguna, dan Riwayat. Dari menu Alat, admin membuka Detail Alat, lalu Form Terpasang dan Daftar Tugas Form; modal digunakan untuk tambah/ubah alat, Kelola Kategori, dan unduh QR. Menu Form membuka halaman Tugas (poin uji), sedangkan menu Pengguna dan Riwayat memakai modal untuk tambah/ubah dan detail. Petugas diarahkan ke Beranda (riwayat saya dengan filter Hari Ini / 30 Hari Terakhir) dan memiliki menu Scan. Setelah QR dipindai, alat langsung membuka Form Pengecekan; catatan diisi melalui popup. Menu Keluar tersedia bagi kedua aktor.
 
 ### 5.3.2 Rancangan Halaman
 
-Rancangan halaman utama untuk setiap fungsi ditunjukkan pada Tabel 5.11. Gambar rancangan setiap halaman (Gambar 5.5 sampai Gambar 5.18) disisipkan sesuai nomor pada tabel, dan setiap halaman terkait minimal satu kebutuhan fungsional. KF-07 tidak memiliki halaman karena dijalankan oleh Penjadwal Sistem tanpa antarmuka; hasilnya terlihat pada Dasbor dan Beranda.
+Rancangan halaman utama untuk setiap fungsi ditunjukkan pada Tabel 5.11. Gambar rancangan setiap halaman (Gambar 5.5 sampai Gambar 5.17) disisipkan sesuai nomor pada tabel, dan setiap halaman terkait minimal satu kebutuhan fungsional. KF-07 tidak memiliki halaman karena dijalankan oleh Penjadwal Sistem tanpa antarmuka; hasilnya terlihat pada Dasbor dan Beranda.
 
 **Tabel 5.11 Rancangan Halaman Sistem**
 
@@ -251,21 +251,20 @@ Rancangan halaman utama untuk setiap fungsi ditunjukkan pada Tabel 5.11. Gambar 
 | 5.6 | Dasbor | Admin | Melihat ringkasan kondisi | Donat status alat, grafik form per hari (7/30 hari), donat progres hari ini, daftar pengguna aktif | KF-12 |
 | 5.7 | Daftar Alat | Admin | Mengelola alat | Pencarian, filter kategori dan status, tabel, tombol Tambah, menu aksi (detail, ubah, hapus), pagination, modal Kelola Kategori | KF-04, KF-03 |
 | 5.8 | Detail Alat | Admin | Melihat informasi alat dan QR | Info alat, kode QR dengan tombol unduh JPG, daftar form terpasang | KF-04 |
-| 5.9 | Form pada Alat | Admin | Memasang dan melepas form | Daftar form terpasang, pilihan template sekategori, tombol Pasang/Lepas, daftar poin uji (hanya baca) | KF-06 |
+| 5.9 | Form pada Alat | Admin | Memasang dan melepas form | Daftar form terpasang, pilihan template sekategori, tombol Pasang/Lepas (dengan konfirmasi), daftar poin uji (hanya baca) | KF-06 |
 | 5.10 | Template Form | Admin | Mengelola template form | Tabel template, filter kategori, modal tambah/ubah dengan unggah gambar, modal Kelola Kategori | KF-05, KF-03 |
 | 5.11 | Tugas Form | Admin | Mengelola poin uji | Daftar tugas, tambah/ubah/hapus poin uji | KF-05 |
 | 5.12 | Pengguna | Admin | Mengelola akun | Pencarian, tabel, modal tambah/ubah, pengaturan status aktif | KF-02 |
 | 5.13 | Riwayat | Admin | Menelusuri hasil pemeriksaan | Pencarian, filter kategori dan status, badge status, modal detail | KF-11 |
-| 5.14 | Beranda Petugas | Petugas | Melihat riwayat sendiri | Filter Hari ini/Semua (30 hari terakhir), kartu riwayat, detail catatan, tombol Scan | KF-10 |
+| 5.14 | Beranda Petugas | Petugas | Melihat riwayat sendiri | Filter Hari Ini / 30 Hari Terakhir, kartu riwayat, detail catatan, tombol Scan | KF-10 |
 | 5.15 | Scan QR | Petugas | Membaca QR alat | Tampilan kamera, pesan galat bila alat tidak ditemukan | KF-08 |
-| 5.16 | Pilih Bagian X-Ray | Petugas | Memilih form X-Ray | Kartu Atas-Bawah dan Samping dengan badge Selesai | KF-08 |
-| 5.17 | Form Pengecekan | Petugas | Mengisi checklist | Gambar panduan (zoom), daftar poin dengan tombol Terpenuhi/Tidak, popup catatan, tombol Simpan | KF-08 |
-| 5.18 | Dokumen PDF Hasil | Keluaran sistem | Arsip hasil di server dan Google Drive | Kode laporan, data alat, petugas, waktu, tabel jawaban, catatan, gambar panduan | KF-09 |
+| 5.16 | Form Pengecekan | Petugas | Mengisi checklist | Gambar panduan (zoom), daftar poin dengan tombol Terpenuhi/Tidak, popup catatan, tombol Simpan | KF-08 |
+| 5.17 | Dokumen PDF Hasil | Keluaran sistem | Arsip hasil di server dan Google Drive | Kode laporan, data alat, petugas, waktu, tabel jawaban, catatan, gambar panduan | KF-09 |
 
 ### 5.3.3 Prototype
 
 Prototype antarmuka dirancang di Figma dan menjadi dasar implementasi halaman Blade. Tautan prototype: [isi: tautan Figma]. Tangkapan layar prototype dan aplikasi dapat dilihat pada Lampiran.
 
-Alur interaksi petugas: Login, Beranda, Scan QR, (untuk alat X-Ray) Pilih Bagian, Form Pengecekan, menjawab poin uji, mengisi catatan, lalu Simpan. Setelah itu sistem kembali ke Pilih Bagian dengan badge Selesai atau ke Beranda sehingga riwayat bertambah.
+Alur interaksi petugas: Login, Beranda, Scan QR, Form Pengecekan, menjawab poin uji, mengisi catatan, lalu Simpan. Setelah itu sistem kembali ke Beranda sehingga riwayat bertambah.
 
 Alur interaksi admin: Login, Dasbor, Alat, Tambah Alat, Simpan, Detail Alat, Pasang Form, Unduh QR, lalu Riwayat dan Detail Riwayat.
