@@ -447,503 +447,514 @@ Setiap use case dijabarkan dalam satu tabel use case description yang memuat nam
 
 ## 4.4 Activity Diagram
 
-Setiap use case digambarkan dalam satu activity diagram (AD-01 sampai AD-12) dengan judul sama dengan nama kebutuhan fungsional. Diagram berasal dari use case description dan memakai swimlane untuk memisahkan aktivitas aktor dan sistem; awal dan akhir ditandai dengan oval, sedangkan keputusan ditandai dengan belah ketupat.
+Setiap use case digambarkan dalam satu activity diagram (AD-01 sampai AD-12) dengan judul sama dengan nama kebutuhan fungsional. Diagram diturunkan dari use case description pada 4.3, sehingga urutan aktivitas, percabangan, dan pengecualiannya sama dengan Alur Utama dan Alternatif/Exception pada tabel use case yang bersangkutan.
+
+Notasi mengikuti UML. Lingkaran hitam penuh adalah initial node dan hanya ada satu pada tiap diagram. Lingkaran bersusun (bullseye) adalah final node dan boleh lebih dari satu karena satu use case dapat berakhir normal atau berakhir karena pengecualian. Persegi bersudut bulat adalah aktivitas yang dinamai dengan kata kerja diikuti kata benda. Belah ketupat berisi pertanyaan adalah decision, dan setiap cabang keluarnya diberi guard dalam kurung siku. Belah ketupat kosong adalah merge, yaitu titik cabang-cabang bertemu kembali atau tempat alur berulang kembali. Anak panah adalah transisi, dan swimlane memisahkan aktivitas aktor dari aktivitas sistem. Tidak ada fork dan join karena seluruh langkah pada use case sistem ini berjalan berurutan, bukan paralel.
 
 [Gambar 4.4 Activity Diagram Login & Logout — sisipkan diagram]
 
 ```mermaid
 flowchart TB
-  subgraph P["Pengguna"]
-    a0(["Mulai"])
-    a1["Buka halaman login"]
-    a2["Isi username & kata sandi, klik Masuk"]
-    a3["Gunakan sistem, lalu klik Keluar"]
-  end
-  subgraph S["Sistem"]
-    b1{"Isian lengkap?"}
-    b2["Tampilkan pesan wajib diisi"]
-    b3["Cari pengguna aktif & cocokkan kata sandi"]
-    b4{"Valid?"}
-    b5["Tampilkan pesan galat seragam"]
-    b6["Buat sesi & regenerasi sesi"]
-    b7{"Peran admin?"}
-    b8["Tampilkan Dasbor"]
-    b9["Tampilkan Beranda Petugas"]
-    b10["Hapus sesi & regenerasi token"]
-    b11["Tampilkan halaman login"]
-    z(["Selesai"])
-  end
-  a0 --> a1
-  a1 --> a2
-  a2 --> b1
-  b1 -->|"Tidak"| b2
-  b2 --> z
-  b1 -->|"Ya"| b3
-  b3 --> b4
-  b4 -->|"Tidak"| b5
-  b5 --> z
-  b4 -->|"Ya"| b6
-  b6 --> b7
-  b7 -->|"Ya"| b8
-  b7 -->|"Tidak"| b9
-  b8 --> a3
-  b9 --> a3
-  a3 --> b10
-  b10 --> b11
-  b11 --> z
+    subgraph PGN["Pengguna"]
+        S@{ shape: f-circ, label: "start" }
+        A1(["Buka halaman login"])
+        A2(["Isi username dan kata sandi lalu tekan Masuk"])
+        A10(["Tekan Keluar"])
+    end
+    subgraph SIS["Sistem"]
+        A3(["Validasi isian wajib"])
+        D1{"Isian lengkap?"}
+        A4(["Tampilkan pesan wajib diisi"])
+        E1@{ shape: fr-circ, label: "end" }
+        A5(["Cari pengguna aktif dan cocokkan kata sandi"])
+        D2{"Kredensial valid?"}
+        A6(["Tampilkan pesan galat seragam"])
+        E2@{ shape: fr-circ, label: "end" }
+        A7(["Buat sesi dan regenerasi sesi"])
+        D3{"Peran pengguna?"}
+        A8(["Arahkan admin ke Dasbor"])
+        A9(["Arahkan petugas ke Beranda"])
+        M1{ }
+        A11(["Hapus sesi dan regenerasi token"])
+        A12(["Tampilkan halaman login"])
+        E3@{ shape: fr-circ, label: "end" }
+    end
+
+    S --> A1 --> A2 --> A3 --> D1
+    D1 -->|"[isian kosong]"| A4 --> E1
+    D1 -->|"[isian lengkap]"| A5 --> D2
+    D2 -->|"[username salah, kata sandi salah, atau akun nonaktif]"| A6 --> E2
+    D2 -->|"[kredensial valid]"| A7 --> D3
+    D3 -->|"[admin]"| A8 --> M1
+    D3 -->|"[petugas]"| A9 --> M1
+    M1 --> A10 --> A11 --> A12 --> E3
 ```
 
-AD-01 menunjukkan pengguna membuka halaman login dan mengisi username serta kata sandi. Sistem memeriksa kelengkapan isian, mencari pengguna aktif dan mencocokkan kata sandi; bila gagal ditampilkan pesan galat, bila valid sesi dibuat dan pengguna diarahkan sesuai peran. Saat Keluar, sesi dihapus dan halaman login ditampilkan.
+AD-01 menunjukkan pengguna membuka halaman login, mengisi username dan kata sandi, lalu menekan Masuk. Sistem memvalidasi isian wajib; bila ada yang kosong, pesan wajib diisi ditampilkan dan alur berakhir. Bila lengkap, sistem mencari pengguna aktif dan mencocokkan kata sandi. Username salah, kata sandi salah, atau akun nonaktif menghasilkan pesan galat yang seragam. Bila kredensial valid, sistem membuat sesi dan meregenerasinya, lalu mengarahkan admin ke Dasbor dan petugas ke Beranda. Setelah selesai, pengguna menekan Keluar, sistem menghapus sesi, meregenerasi token, dan menampilkan halaman login.
 
 [Gambar 4.5 Activity Diagram Mengelola Pengguna — sisipkan diagram]
 
 ```mermaid
 flowchart TB
-  subgraph A["Admin"]
-    a0(["Mulai"])
-    a1["Buka menu Pengguna"]
-    a2{"Aksi?"}
-    a3["Isi username, nama, peran, kata sandi"]
-    a4["Ubah nama/peran/status aktif atau isi kata sandi baru"]
-    a5["Klik Simpan"]
-  end
-  subgraph S["Sistem"]
-    s1["Tampilkan daftar pengguna (cari, pagination)"]
-    s2{"Data valid?"}
-    s3["Tampilkan pesan galat"]
-    s4["Hash kata sandi (bila diisi)"]
-    s5["Simpan pengguna baru / perubahan"]
-    s6["Tampilkan pesan sukses"]
-    z(["Selesai"])
-  end
-  a0 --> a1
-  a1 --> s1
-  s1 --> a2
-  a2 -->|"Tambah"| a3
-  a2 -->|"Ubah"| a4
-  a3 --> a5
-  a4 --> a5
-  a5 --> s2
-  s2 -->|"Tidak"| s3
-  s3 --> z
-  s2 -->|"Ya"| s4
-  s4 --> s5
-  s5 --> s6
-  s6 --> z
+    subgraph ADM["Admin"]
+        S@{ shape: f-circ, label: "start" }
+        A1(["Buka menu Pengguna"])
+        D1{"Aksi yang dipilih?"}
+        A3(["Pilih Tambah lalu isi data pengguna"])
+        A4(["Pilih pengguna lalu ubah data atau isi kata sandi baru"])
+        M1{ }
+        A5(["Tekan Simpan"])
+    end
+    subgraph SIS["Sistem"]
+        A2(["Tampilkan daftar pengguna"])
+        A6(["Validasi data pengguna"])
+        D2{"Data valid?"}
+        A7(["Tampilkan pesan galat"])
+        E1@{ shape: fr-circ, label: "end" }
+        D3{"Kata sandi diisi?"}
+        A8(["Hash kata sandi"])
+        M2{ }
+        A9(["Simpan data pengguna"])
+        D4{"Username akun sendiri diubah?"}
+        A10(["Login ulang dengan username baru"])
+        M3{ }
+        A11(["Tampilkan pesan sukses"])
+        E2@{ shape: fr-circ, label: "end" }
+    end
+
+    S --> A1 --> A2 --> D1
+    D1 -->|"[Tambah]"| A3 --> M1
+    D1 -->|"[Ubah]"| A4 --> M1
+    M1 --> A5 --> A6 --> D2
+    D2 -->|"[data tidak valid]"| A7 --> E1
+    D2 -->|"[data valid]"| D3
+    D3 -->|"[kata sandi diisi]"| A8 --> M2
+    D3 -->|"[kata sandi kosong]"| M2
+    M2 --> A9 --> D4
+    D4 -->|"[ya]"| A10 --> M3
+    D4 -->|"[tidak]"| M3
+    M3 --> A11 --> E2
 ```
 
-AD-02 menunjukkan admin membuka menu Pengguna lalu memilih Tambah atau Ubah, mengisi data, dan menekan Simpan. Sistem memvalidasi data, men-hash kata sandi bila diisi, menyimpan perubahan, dan menampilkan pesan sukses; bila data tidak valid ditampilkan pesan galat.
+AD-02 menunjukkan admin membuka menu Pengguna dan sistem menampilkan daftar pengguna (cari, urut nama, pagination). Admin memilih Tambah untuk mengisi data pengguna baru atau Ubah untuk mengganti nama, peran, status aktif, atau mengisi kata sandi baru, lalu menekan Simpan. Sistem memvalidasi data; bila tidak valid ditampilkan pesan galat. Bila valid, kata sandi di-hash hanya jika diisi, data disimpan, dan sistem melakukan login ulang bila pengguna yang sedang login mengubah username-nya sendiri. Alur diakhiri pesan sukses. Akun tidak dapat dihapus sehingga tidak ada cabang hapus.
 
 [Gambar 4.6 Activity Diagram Mengelola Kategori Alat — sisipkan diagram]
 
 ```mermaid
 flowchart TB
-  subgraph A["Admin"]
-    a0(["Mulai"])
-    a1["Buka Kelola Kategori"]
-    a2{"Aksi?"}
-    a3["Isi nama kategori, klik Simpan"]
-    a4["Pilih kategori yang dihapus"]
-    a5["Pilih kategori tujuan"]
-  end
-  subgraph S["Sistem"]
-    s1["Tampilkan kategori + jumlah alat/form yang memakai"]
-    s2{"Nama valid?"}
-    s3["Tampilkan pesan galat"]
-    s4["Simpan kategori"]
-    s5{"Masih dipakai alat/form?"}
-    s6{"Kategori tujuan valid?"}
-    s7["Pindahkan alat & template form ke kategori tujuan"]
-    s8["Hapus kategori"]
-    s9["Tampilkan daftar kategori terbaru"]
-    z(["Selesai"])
-  end
-  a0 --> a1
-  a1 --> s1
-  s1 --> a2
-  a2 -->|"Tambah / Ubah"| a3
-  a3 --> s2
-  s2 -->|"Tidak"| s3
-  s3 --> z
-  s2 -->|"Ya"| s4
-  s4 --> s9
-  a2 -->|"Hapus"| a4
-  a4 --> s5
-  s5 -->|"Ya"| a5
-  a5 --> s6
-  s6 -->|"Tidak"| s3
-  s6 -->|"Ya"| s7
-  s7 --> s8
-  s5 -->|"Tidak"| s8
-  s8 --> s9
-  s9 --> z
+    subgraph ADM["Admin"]
+        S@{ shape: f-circ, label: "start" }
+        A1(["Buka Kelola Kategori"])
+        D1{"Aksi yang dipilih?"}
+        A3(["Pilih Tambah lalu isi nama kategori"])
+        A4(["Pilih kategori lalu ganti nama"])
+        A5(["Pilih kategori yang dihapus"])
+        A6(["Pilih kategori tujuan"])
+    end
+    subgraph SIS["Sistem"]
+        A2(["Tampilkan daftar kategori beserta jumlah pemakainya"])
+        M1{ }
+        A7(["Validasi nama kategori"])
+        D2{"Nama valid?"}
+        A8(["Tampilkan pesan galat"])
+        E1@{ shape: fr-circ, label: "end" }
+        A9(["Simpan kategori"])
+        D3{"Kategori masih dipakai alat atau form?"}
+        D4{"Kategori tujuan dipilih?"}
+        A10(["Tolak penghapusan dengan pesan galat"])
+        E2@{ shape: fr-circ, label: "end" }
+        A11(["Pindahkan alat dan template form ke kategori tujuan"])
+        M2{ }
+        A12(["Hapus kategori"])
+        M3{ }
+        A13(["Tampilkan kategori terbaru"])
+        E3@{ shape: fr-circ, label: "end" }
+    end
+
+    S --> A1 --> A2 --> D1
+    D1 -->|"[Tambah]"| A3 --> M1
+    D1 -->|"[Ubah]"| A4 --> M1
+    D1 -->|"[Hapus]"| A5 --> D3
+    M1 --> A7 --> D2
+    D2 -->|"[nama tidak valid]"| A8 --> E1
+    D2 -->|"[nama valid]"| A9 --> M3
+    D3 -->|"[masih dipakai]"| A6 --> D4
+    D3 -->|"[tidak dipakai]"| M2
+    D4 -->|"[kategori tujuan kosong]"| A10 --> E2
+    D4 -->|"[kategori tujuan dipilih]"| A11 --> M2
+    M2 --> A12 --> M3
+    M3 --> A13 --> E3
 ```
 
-AD-03 menunjukkan pengelolaan kategori dari Kelola Kategori. Tambah/Ubah divalidasi lalu disimpan. Pada Hapus, bila kategori masih dipakai alat atau form, admin memilih kategori tujuan yang valid agar alat dan template dipindahkan sebelum kategori dihapus; bila tidak dipakai, kategori langsung dihapus.
+AD-03 menunjukkan pengelolaan kategori dari modal Kelola Kategori. Sistem menampilkan daftar kategori beserta jumlah alat dan form yang memakainya. Pada Tambah dan Ubah, nama kategori divalidasi lalu disimpan; nama yang tidak valid menghasilkan pesan galat. Pada Hapus, bila kategori masih dipakai alat atau form, admin wajib memilih kategori tujuan; tanpa kategori tujuan penghapusan ditolak, sedangkan bila dipilih sistem memindahkan alat dan template form ke kategori tujuan sebelum kategori dihapus dalam satu transaksi. Kategori yang tidak dipakai langsung dihapus. Alur diakhiri dengan tampilan kategori terbaru.
 
 [Gambar 4.7 Activity Diagram Mengelola Alat & Mengunduh QR — sisipkan diagram]
 
 ```mermaid
 flowchart TB
-  subgraph A["Admin"]
-    a0(["Mulai"])
-    a1["Buka menu Alat"]
-    a2{"Aksi?"}
-    a3["Isi ID, kategori, model, lokasi, deskripsi, klik Simpan"]
-    a4["Konfirmasi hapus"]
-    a5["Buka detail alat"]
-    a6["Klik Unduh QR"]
-  end
-  subgraph S["Sistem"]
-    s1["Tampilkan daftar alat (cari, filter, pagination)"]
-    s2{"Data valid?"}
-    s3["Tampilkan pesan galat"]
-    s4["Simpan alat (status awal bagus untuk alat baru)"]
-    s5["Buka detail alat + pesan sukses"]
-    s6["Lepas form terpasang (hapus riwayat tertunda)"]
-    s7["Hapus alat (riwayat terisi tetap ada)"]
-    s8["Tampilkan daftar alat + pesan sukses"]
-    s9["Tampilkan QR dari ID alat"]
-    s10["Simpan QR sebagai file JPG"]
-    z(["Selesai"])
-  end
-  a0 --> a1
-  a1 --> s1
-  s1 --> a2
-  a2 -->|"Tambah / Ubah"| a3
-  a3 --> s2
-  s2 -->|"Tidak"| s3
-  s3 --> z
-  s2 -->|"Ya"| s4
-  s4 --> s5
-  s5 --> z
-  a2 -->|"Hapus"| a4
-  a4 --> s6
-  s6 --> s7
-  s7 --> s8
-  s8 --> z
-  a2 -->|"Unduh QR"| a5
-  a5 --> s9
-  s9 --> a6
-  a6 --> s10
-  s10 --> z
+    subgraph ADM["Admin"]
+        S@{ shape: f-circ, label: "start" }
+        A1(["Buka menu Alat"])
+        D1{"Aksi yang dipilih?"}
+        A3(["Pilih Tambah lalu isi data alat"])
+        A4(["Pilih alat lalu ubah data alat"])
+        M1{ }
+        A5(["Tekan Simpan"])
+        A6(["Pilih alat lalu konfirmasi hapus"])
+        A7(["Buka detail alat"])
+        A8(["Tekan Unduh"])
+    end
+    subgraph SIS["Sistem"]
+        A2(["Tampilkan daftar alat"])
+        A9(["Validasi data alat"])
+        D2{"Data valid?"}
+        A10(["Tampilkan pesan galat"])
+        E1@{ shape: fr-circ, label: "end" }
+        A11(["Simpan data alat"])
+        A12(["Tampilkan detail alat dan pesan sukses"])
+        E2@{ shape: fr-circ, label: "end" }
+        A13(["Lepas form terpasang dan hapus riwayat tertunda"])
+        A14(["Hapus alat"])
+        E3@{ shape: fr-circ, label: "end" }
+        A15(["Tampilkan QR dari ID alat"])
+        A16(["Simpan QR sebagai file JPG"])
+        E4@{ shape: fr-circ, label: "end" }
+    end
+
+    S --> A1 --> A2 --> D1
+    D1 -->|"[Tambah]"| A3 --> M1
+    D1 -->|"[Ubah]"| A4 --> M1
+    D1 -->|"[Hapus]"| A6 --> A13 --> A14 --> E3
+    D1 -->|"[Unduh QR]"| A7 --> A15 --> A8 --> A16 --> E4
+    M1 --> A5 --> A9 --> D2
+    D2 -->|"[data tidak valid]"| A10 --> E1
+    D2 -->|"[data valid]"| A11 --> A12 --> E2
 ```
 
-AD-04 menunjukkan admin mengelola alat: Tambah/Ubah divalidasi dan disimpan (alat baru berstatus bagus) lalu membuka detail alat; Hapus melepas form terpasang dan menghapus alat dengan riwayat terisi tetap tersimpan; Unduh QR menampilkan QR dari ID alat dan menyimpannya sebagai file JPG.
+AD-04 menunjukkan admin mengelola alat dari menu Alat. Pada Tambah dan Ubah, data divalidasi; bila valid, alat disimpan (alat baru berstatus awal bagus) lalu sistem membuka detail alat dengan pesan sukses. Pada Hapus, sistem melepas form terpasang beserta riwayat tertunda lalu menghapus alat dalam satu transaksi, sedangkan riwayat terisi tetap tersimpan sebagai arsip. Pada Unduh QR, admin membuka detail alat, sistem menampilkan QR dari ID alat, dan setelah admin menekan Unduh, file JPG disimpan oleh browser.
 
 [Gambar 4.8 Activity Diagram Mengelola Template Form & Poin Uji — sisipkan diagram]
 
 ```mermaid
 flowchart TB
-  subgraph A["Admin"]
-    a0(["Mulai"])
-    a1["Buka menu Form"]
-    a2{"Aksi?"}
-    a3["Isi nama, kategori, gambar panduan, klik Simpan"]
-    a4["Tambah / ubah / hapus poin uji, klik Simpan"]
-    a5{"Masih ada poin diubah?"}
-    a6["Konfirmasi hapus template"]
-  end
-  subgraph S["Sistem"]
-    s1["Tampilkan daftar template (filter kategori)"]
-    s2{"Data valid?"}
-    s3["Tampilkan pesan galat"]
-    s4["Simpan gambar ke penyimpanan publik"]
-    s5["Simpan template"]
-    s6["Buka halaman Tugas template"]
-    s7{"Nama poin valid?"}
-    s8["Simpan poin uji di bawah template"]
-    s9["Tampilkan pesan galat poin uji"]
-    s10["Lepas template dari semua alat"]
-    s11["Hapus poin uji & template"]
-    s12["Hapus gambar bila tidak dipakai template lain"]
-    s13["Tampilkan pesan sukses"]
-    z(["Selesai"])
-  end
-  a0 --> a1
-  a1 --> s1
-  s1 --> a2
-  a2 -->|"Tambah / Ubah template"| a3
-  a3 --> s2
-  s2 -->|"Tidak"| s3
-  s3 --> z
-  s2 -->|"Ya"| s4
-  s4 --> s5
-  s5 --> s6
-  s6 --> a4
-  a4 --> s7
-  s7 -->|"Ya"| s8
-  s7 -->|"Tidak"| s9
-  s8 --> a5
-  s9 --> a5
-  a5 -->|"Ya"| a4
-  a5 -->|"Tidak"| s13
-  a2 -->|"Hapus template"| a6
-  a6 --> s10
-  s10 --> s11
-  s11 --> s12
-  s12 --> s13
-  s13 --> z
+    subgraph ADM["Admin"]
+        S@{ shape: f-circ, label: "start" }
+        A1(["Buka menu Form"])
+        D1{"Aksi yang dipilih?"}
+        A3(["Pilih Tambah lalu isi nama, kategori, dan gambar panduan"])
+        A4(["Pilih template lalu ubah nama, kategori, atau gambar panduan"])
+        A5(["Pilih template lalu konfirmasi hapus"])
+        M1{ }
+        A6(["Tekan Simpan"])
+        M2{ }
+        A11(["Tambah, ubah, atau hapus poin uji lalu tekan Simpan"])
+        D4{"Masih mengelola poin uji?"}
+    end
+    subgraph SIS["Sistem"]
+        A2(["Tampilkan daftar template"])
+        A7(["Validasi isian template"])
+        D2{"Isian valid?"}
+        A8(["Tampilkan pesan galat"])
+        E1@{ shape: fr-circ, label: "end" }
+        A9(["Simpan gambar ke penyimpanan publik dan simpan template"])
+        A10(["Buka halaman Tugas template"])
+        A12(["Validasi poin uji"])
+        D3{"Nama poin uji valid?"}
+        A13(["Tampilkan pesan galat poin uji"])
+        A14(["Simpan poin uji di bawah template"])
+        M3{ }
+        E2@{ shape: fr-circ, label: "end" }
+        A15(["Lepas template dari semua alat"])
+        A16(["Hapus poin uji dan template"])
+        A17(["Hapus gambar yang tidak dipakai template lain"])
+        E3@{ shape: fr-circ, label: "end" }
+    end
+
+    S --> A1 --> A2 --> D1
+    D1 -->|"[Tambah]"| A3 --> M1
+    D1 -->|"[Ubah]"| A4 --> M1
+    D1 -->|"[Hapus]"| A5 --> A15 --> A16 --> A17 --> E3
+    M1 --> A6 --> A7 --> D2
+    D2 -->|"[isian tidak valid]"| A8 --> E1
+    D2 -->|"[isian valid]"| A9 --> A10 --> M2
+    M2 --> A11 --> A12 --> D3
+    D3 -->|"[nama poin tidak valid]"| A13 --> M3
+    D3 -->|"[nama poin valid]"| A14 --> M3
+    M3 --> D4
+    D4 -->|"[ya]"| M2
+    D4 -->|"[tidak]"| E2
 ```
 
-AD-05 menunjukkan admin mengelola template form: data divalidasi, gambar panduan dan template disimpan, lalu admin berpindah ke halaman Tugas untuk menambah, mengubah, atau menghapus poin uji secara berulang. Pada Hapus template, sistem melepas template dari semua alat, menghapus poin uji dan template, serta gambar yang tidak dipakai template lain.
+AD-05 menunjukkan admin mengelola template form dari menu Form. Pada Tambah dan Ubah, isian divalidasi; bila valid, sistem menyimpan gambar panduan ke penyimpanan publik, menyimpan template, dan membuka halaman Tugas template. Di halaman itu admin menambah, mengubah, atau menghapus poin uji secara berulang. Setiap poin divalidasi, lalu disimpan atau ditolak dengan pesan galat, dan pengulangan berhenti saat admin tidak lagi mengelola poin uji. Pada Hapus, sistem melepas template dari semua alat, menghapus poin uji dan template, serta gambar yang tidak dipakai template lain dalam satu transaksi, sedangkan riwayat terisi tetap tersimpan.
 
 [Gambar 4.9 Activity Diagram Memasang Form ke Alat — sisipkan diagram]
 
 ```mermaid
 flowchart TB
-  subgraph A["Admin"]
-    a0(["Mulai"])
-    a1["Buka detail alat, pilih Kelola Form"]
-    a2{"Aksi?"}
-    a3["Centang satu atau lebih template, klik Simpan"]
-    a4["Pilih form terpasang, klik Lepas"]
-  end
-  subgraph S["Sistem"]
-    s1["Tampilkan form terpasang + template sekategori yang tersedia"]
-    s2{"Sekategori & belum terpasang?"}
-    s3["Tampilkan pesan galat"]
-    s4["Simpan form_alat untuk tiap template"]
-    s5["Hapus riwayat tertunda"]
-    s6{"Sudah punya riwayat terisi?"}
-    s7["Kosongkan id_alat pada form_alat"]
-    s9["Hapus form_alat"]
-    s8["Tampilkan daftar form pada alat + pesan sukses"]
-    z(["Selesai"])
-  end
-  a0 --> a1
-  a1 --> s1
-  s1 --> a2
-  a2 -->|"Pasang"| a3
-  a3 --> s2
-  s2 -->|"Tidak"| s3
-  s3 --> z
-  s2 -->|"Ya"| s4
-  s4 --> s8
-  a2 -->|"Lepas"| a4
-  a4 --> s5
-  s5 --> s6
-  s6 -->|"Ya"| s7
-  s6 -->|"Tidak"| s9
-  s7 --> s8
-  s9 --> s8
-  s8 --> z
+    subgraph ADM["Admin"]
+        S@{ shape: f-circ, label: "start" }
+        A1(["Buka detail alat lalu pilih Kelola Form"])
+        D1{"Aksi yang dipilih?"}
+        A3(["Pilih Tambah Form, centang template, lalu tekan Simpan"])
+        A8(["Pilih form terpasang untuk melihat tugas"])
+        A10(["Pilih form terpasang lalu tekan Lepas dan konfirmasi"])
+    end
+    subgraph SIS["Sistem"]
+        A2(["Tampilkan form terpasang dan template sekategori yang belum terpasang"])
+        A4(["Periksa kategori dan status pemasangan template"])
+        D2{"Template sekategori dan belum terpasang?"}
+        A5(["Tampilkan pesan galat"])
+        E1@{ shape: fr-circ, label: "end" }
+        A6(["Simpan form_alat untuk tiap template"])
+        A7(["Tampilkan pesan sukses"])
+        E2@{ shape: fr-circ, label: "end" }
+        A9(["Tampilkan poin uji hanya baca"])
+        E3@{ shape: fr-circ, label: "end" }
+        A11(["Hapus riwayat tertunda"])
+        D3{"Form punya riwayat terisi?"}
+        A12(["Hapus form_alat"])
+        A13(["Kosongkan id_alat pada form_alat"])
+        E4@{ shape: fr-circ, label: "end" }
+    end
+
+    S --> A1 --> A2 --> D1
+    D1 -->|"[Pasang]"| A3 --> A4 --> D2
+    D1 -->|"[Lihat tugas]"| A8 --> A9 --> E3
+    D1 -->|"[Lepas]"| A10 --> A11 --> D3
+    D2 -->|"[beda kategori atau sudah terpasang]"| A5 --> E1
+    D2 -->|"[sekategori dan belum terpasang]"| A6 --> A7 --> E2
+    D3 -->|"[belum ada riwayat terisi]"| A12 --> E4
+    D3 -->|"[sudah ada riwayat terisi]"| A13 --> E4
 ```
 
-AD-06 menunjukkan admin memasang atau melepas form pada alat. Pemasangan hanya diterima bila template sekategori dan belum terpasang. Pelepasan selalu diterima: riwayat tertunda dihapus, lalu form_alat dihapus bila belum memiliki riwayat terisi atau id_alat-nya dikosongkan bila sudah, sehingga riwayat terisi tetap tersimpan.
+AD-06 menunjukkan admin mengelola form pada satu alat dari halaman Kelola Form. Pada Pasang, sistem menerima template hanya bila sekategori dengan alat dan belum terpasang; bila lolos, form_alat disimpan untuk tiap template dan pesan sukses ditampilkan, bila tidak ditampilkan pesan galat. Pada Lihat tugas, sistem menampilkan poin uji form terpasang secara hanya baca. Pada Lepas, sistem menghapus riwayat tertunda lalu menghapus form_alat bila belum memiliki riwayat terisi, atau mengosongkan id_alat-nya bila sudah, sehingga riwayat terisi tetap tersimpan.
 
 [Gambar 4.10 Activity Diagram Membuat Daftar Pemeriksaan Harian — sisipkan diagram]
 
 ```mermaid
 flowchart TB
-  subgraph J["Penjadwal Sistem"]
-    j0(["Mulai"])
-    j1["Pukul 00.00 WITA jalankan riwayat-pengecekan:generate"]
-  end
-  subgraph S["Sistem"]
-    s1["Catat log dimulai"]
-    s2["Ambil form_alat terpasang (per 500)"]
-    s3["Sisipkan riwayat berstatus tertunda untuk setiap form"]
-    s4{"Masih ada batch?"}
-    s5{"Terjadi galat?"}
-    s6["Catat galat ke log, status gagal"]
-    s7["Catat jumlah & durasi ke log, status sukses"]
-    z(["Selesai"])
-  end
-  j0 --> j1
-  j1 --> s1
-  s1 --> s2
-  s2 --> s3
-  s3 --> s4
-  s4 -->|"Ya"| s2
-  s4 -->|"Tidak"| s5
-  s5 -->|"Ya"| s6
-  s5 -->|"Tidak"| s7
-  s6 --> z
-  s7 --> z
+    subgraph JDW["Penjadwal Sistem"]
+        S@{ shape: f-circ, label: "start" }
+        A1(["Jalankan perintah riwayat-pengecekan:generate pukul 00.00 WITA"])
+    end
+    subgraph SIS["Sistem"]
+        A2(["Catat log dimulai"])
+        M1{ }
+        A3(["Ambil form_alat terpasang per 500 baris"])
+        A4(["Sisipkan riwayat tertunda untuk setiap form"])
+        D1{"Terjadi galat?"}
+        A5(["Catat galat ke log dan laporkan"])
+        A6(["Kembalikan status gagal"])
+        E1@{ shape: fr-circ, label: "end" }
+        D2{"Masih ada batch?"}
+        A7(["Catat jumlah dan durasi ke log"])
+        A8(["Selesaikan perintah dengan status sukses"])
+        E2@{ shape: fr-circ, label: "end" }
+    end
+
+    S --> A1 --> A2 --> M1 --> A3 --> A4 --> D1
+    D1 -->|"[terjadi galat]"| A5 --> A6 --> E1
+    D1 -->|"[tidak ada galat]"| D2
+    D2 -->|"[masih ada batch]"| M1
+    D2 -->|"[semua batch selesai]"| A7 --> A8 --> E2
 ```
 
-AD-07 menunjukkan Penjadwal Sistem menjalankan perintah pembuatan riwayat pukul 00.00 WITA. Sistem mencatat log, mengambil form_alat terpasang per 500 baris, menyisipkan riwayat tertunda pada setiap batch hingga selesai, lalu mencatat hasil (sukses) atau galat (gagal) ke log.
+AD-07 menunjukkan Penjadwal Sistem menjalankan perintah riwayat-pengecekan:generate pukul 00.00 WITA (tanpa tumpang tindih dan hanya pada satu server). Sistem mencatat log dimulai, mengambil form_alat yang masih terpasang per 500 baris, dan menyisipkan satu riwayat berstatus tertunda untuk setiap form. Pengambilan dan penyisipan diulang selama masih ada batch. Bila terjadi galat, galat dicatat ke log, dilaporkan, dan perintah mengembalikan status gagal. Bila semua batch selesai, jumlah dan durasi dicatat ke log dan perintah selesai dengan status sukses.
 
 [Gambar 4.11 Activity Diagram Melakukan Pemeriksaan Alat — sisipkan diagram]
 
 ```mermaid
 flowchart TB
-  subgraph P["Petugas"]
-    p0(["Mulai"])
-    p1["Buka menu Scan"]
-    p2["Arahkan kamera ke QR alat (UC-08a)"]
-    p4["Jawab poin uji (Terpenuhi/Tidak)"]
-    p5{"Masih ada poin?"}
-    p6["Isi catatan (opsional)"]
-    p7["Klik Simpan"]
-  end
-  subgraph S["Sistem"]
-    s1["Ambil ID alat dari QR"]
-    s2["Validasi format & cek alat terdaftar"]
-    s3{"Alat ada & punya form?"}
-    s4["Kembali ke Scan dengan pesan galat"]
-    s5["Enkripsi ID alat menjadi token pada URL"]
-    s7["Buka form alat (ID form berupa token terenkripsi)"]
-    s8["Tampilkan gambar panduan & poin uji"]
-    s9{"Semua poin terjawab?"}
-    s10["Kembali ke form dengan pesan wajib"]
-    s11["Tentukan status hasil"]
-    s12["Perbarui riwayat tertunda / buat baru"]
-    s13["Perbarui status alat"]
-    s14["Jalankan UC-09 Mengarsipkan Hasil Pemeriksaan"]
-    s15["Tampilkan pesan sukses"]
-    z(["Selesai"])
-  end
-  p0 --> p1
-  p1 --> p2
-  p2 --> s1
-  s1 --> s2
-  s2 --> s3
-  s3 -->|"Tidak"| s4
-  s4 --> z
-  s3 -->|"Ya"| s5
-  s5 --> s7
-  s7 --> s8
-  s8 --> p4
-  p4 --> p5
-  p5 -->|"Ya"| p4
-  p5 -->|"Tidak"| p6
-  p6 --> p7
-  p7 --> s9
-  s9 -->|"Tidak"| s10
-  s10 --> z
-  s9 -->|"Ya"| s11
-  s11 --> s12
-  s12 --> s13
-  s13 --> s14
-  s14 --> s15
-  s15 --> z
+    subgraph PTG["Petugas"]
+        S@{ shape: f-circ, label: "start" }
+        A1(["Buka menu Scan"])
+        A2(["Arahkan kamera ke QR alat"])
+        M1{ }
+        A16(["Jawab poin uji dengan Terpenuhi atau Tidak"])
+        D5{"Masih ada poin uji lain?"}
+        A17(["Isi catatan bila perlu"])
+        A18(["Tekan Simpan"])
+    end
+    subgraph SIS["Sistem"]
+        A3(["Baca QR dan ambil ID alat"])
+        A4(["Validasi format kode"])
+        D1{"Format kode valid?"}
+        A5(["Tampilkan pesan format kode tidak valid"])
+        E1@{ shape: fr-circ, label: "end" }
+        A6(["Periksa alat terdaftar"])
+        D2{"Alat terdaftar?"}
+        A7(["Tampilkan pesan alat tidak terdaftar"])
+        E2@{ shape: fr-circ, label: "end" }
+        A8(["Enkripsi ID alat menjadi token dan arahkan ke URL pemeriksaan"])
+        A9(["Dekripsi token lalu cari alat beserta form terpasang"])
+        D3{"Token valid?"}
+        A10(["Tampilkan pesan tautan tidak valid"])
+        E3@{ shape: fr-circ, label: "end" }
+        D4{"Alat punya form?"}
+        A11(["Tampilkan pesan alat belum punya form"])
+        E4@{ shape: fr-circ, label: "end" }
+        A12(["Buka form pemeriksaan"])
+        A13(["Tampilkan nama alat, gambar panduan, dan poin uji"])
+        A19(["Dekripsi token form dan validasi poin terjawab"])
+        D6{"Semua poin terjawab?"}
+        A20(["Tampilkan pesan semua poin wajib diisi"])
+        D7{"Catatan terisi bila ada poin Tidak?"}
+        A21(["Tampilkan pesan catatan wajib diisi"])
+        D8{"Form sudah disimpan dalam 15 detik terakhir?"}
+        A22(["Tampilkan pesan laporan sudah tersimpan dan kembali ke Beranda"])
+        E5@{ shape: fr-circ, label: "end" }
+        D9{"Ada poin Tidak?"}
+        A23(["Tetapkan status riwayat kurang_bagus dan status alat perlu_perbaikan"])
+        A24(["Tetapkan status riwayat bagus dan status alat bagus"])
+        M2{ }
+        A25(["Perbarui riwayat tertunda atau buat riwayat baru, isi petugas dan waktu"])
+        A26(["Perbarui status alat"])
+        A27(["Arsipkan hasil pemeriksaan UC-09"])
+        A28(["Tampilkan pesan sukses dan kembali ke Beranda"])
+        E6@{ shape: fr-circ, label: "end" }
+    end
+
+    S --> A1 --> A2 --> A3 --> A4 --> D1
+    D1 -->|"[format tidak valid]"| A5 --> E1
+    D1 -->|"[format valid]"| A6 --> D2
+    D2 -->|"[alat tidak terdaftar]"| A7 --> E2
+    D2 -->|"[alat terdaftar]"| A8 --> A9 --> D3
+    D3 -->|"[token tidak valid atau dimodifikasi]"| A10 --> E3
+    D3 -->|"[token valid]"| D4
+    D4 -->|"[belum punya form]"| A11 --> E4
+    D4 -->|"[punya form]"| A12 --> A13 --> M1
+    M1 --> A16 --> D5
+    D5 -->|"[masih ada]"| M1
+    D5 -->|"[semua sudah dijawab]"| A17 --> A18 --> A19 --> D6
+    D6 -->|"[ada poin kosong]"| A20 --> M1
+    D6 -->|"[semua terjawab]"| D7
+    D7 -->|"[ada poin Tidak, catatan kosong]"| A21 --> M1
+    D7 -->|"[catatan sesuai]"| D8
+    D8 -->|"[sudah disimpan oleh petugas yang sama]"| A22 --> E5
+    D8 -->|"[belum disimpan]"| D9
+    D9 -->|"[ada poin Tidak]"| A23 --> M2
+    D9 -->|"[semua Terpenuhi]"| A24 --> M2
+    M2 --> A25 --> A26 --> A27 --> A28 --> E6
 ```
 
-AD-08 menunjukkan alur pemeriksaan oleh petugas: membuka menu Scan, mengarahkan kamera ke QR, dan sistem mencari alat. Bila alat tidak ditemukan atau belum memiliki form, petugas kembali ke Scan; bila ada, sistem mengenkripsi ID alat menjadi token pada URL lalu membuka form alat. Petugas menjawab seluruh poin uji, mengisi catatan, lalu menekan Simpan. Sistem memvalidasi, menentukan status hasil, memperbarui riwayat dan status alat, menjalankan pengarsipan (UC-09), dan menampilkan pesan sukses.
+AD-08 menunjukkan alur pemeriksaan oleh petugas, mulai dari menu Scan dan pemindaian QR (UC-08a). Sistem membaca QR, mengambil ID alat, lalu memvalidasi format kode dan memastikan alat terdaftar; format tidak valid atau alat tidak terdaftar mengembalikan petugas ke Scan dengan pesan. Sistem lalu mengenkripsi ID alat menjadi token pada URL, mendekripsinya kembali, dan mencari alat beserta form terpasang; token yang tidak valid atau alat tanpa form juga mengembalikan petugas ke Scan. Bila lolos, sistem membuka form dan menampilkan nama alat, gambar panduan, serta poin uji. Petugas menjawab setiap poin secara berulang, mengisi catatan bila perlu, lalu menekan Simpan.
+
+Sistem memvalidasi hasilnya. Poin yang kosong atau catatan yang kosong padahal ada poin Tidak mengembalikan petugas ke form dengan pesan, sedangkan form yang sama yang sudah disimpan petugas yang sama dalam 15 detik terakhir tidak disimpan ulang dan petugas kembali ke Beranda. Bila lolos, sistem menentukan status hasil (kurang_bagus dan perlu_perbaikan bila ada satu Tidak, selain itu bagus), memperbarui riwayat dan status alat, menjalankan pengarsipan (UC-09), lalu menampilkan pesan sukses.
 
 [Gambar 4.12 Activity Diagram Mengarsipkan Hasil Pemeriksaan (PDF & Google Drive) — sisipkan diagram]
 
 ```mermaid
 flowchart TB
-  subgraph S["Sistem"]
-    s0(["Mulai: dipicu setelah checklist tersimpan (UC-08)"])
-    s1["Ambil lokasi gambar panduan"]
-    s2["Buat PDF A4 dari tampilan hasil pemeriksaan"]
-    s3["Tentukan nama file"]
-    s4["Simpan salinan di storage/app/public/laporan-pdf"]
-    s5["Unggah PDF lewat GoogleDriveService"]
-    s6{"Unggah berhasil?"}
-    s7["Terima tautan file"]
-    s8["Catat galat ke log (data tetap tersimpan)"]
-    z(["Selesai"])
-  end
-  subgraph G["Google Drive"]
-    g1["Simpan file di folder tujuan"]
-  end
-  s0 --> s1
-  s1 --> s2
-  s2 --> s3
-  s3 --> s4
-  s4 --> s5
-  s5 --> g1
-  g1 --> s6
-  s6 -->|"Ya"| s7
-  s6 -->|"Tidak"| s8
-  s7 --> z
-  s8 --> z
+    subgraph SIS["Sistem"]
+        S@{ shape: f-circ, label: "start" }
+        A1(["Ambil lokasi gambar panduan"])
+        A2(["Buat PDF A4 dari tampilan hasil pemeriksaan"])
+        A3(["Tentukan nama file PDF"])
+        A4(["Simpan salinan PDF di storage/app/public/laporan-pdf"])
+        A5(["Unggah PDF lewat GoogleDriveService"])
+        D1{"Kredensial valid dan koneksi tersedia?"}
+        A6(["Terima tautan file"])
+        E1@{ shape: fr-circ, label: "end" }
+        A7(["Catat galat ke log"])
+        E2@{ shape: fr-circ, label: "end" }
+    end
+    subgraph GDR["Google Drive"]
+        G1(["Simpan file di folder laporan dan kembalikan tautan"])
+    end
+
+    S --> A1 --> A2 --> A3 --> A4 --> A5 --> D1
+    D1 -->|"[unggah berhasil]"| G1 --> A6 --> E1
+    D1 -->|"[unggah gagal]"| A7 --> E2
 ```
 
-AD-09 menunjukkan sistem membuat PDF A4 dari hasil pemeriksaan, menentukan nama file, menyimpan salinan di server, dan mengunggahnya ke Google Drive. Bila unggahan berhasil tautan file diterima; bila gagal, galat dicatat ke log dan data tetap tersimpan.
+AD-09 dimulai otomatis dari UC-08 setelah checklist tersimpan. Sistem mengambil lokasi gambar panduan, membuat PDF A4 dari tampilan hasil pemeriksaan, menentukan nama file, menyimpan salinan di server, lalu mengunggah PDF lewat GoogleDriveService. Bila kredensial valid dan koneksi tersedia, Google Drive menyimpan file di folder laporan dan mengembalikan tautannya. Bila unggahan gagal, galat hanya dicatat ke log; salinan lokal dan data riwayat tetap tersimpan.
 
 [Gambar 4.13 Activity Diagram Melihat Riwayat Pemeriksaan Pribadi — sisipkan diagram]
 
 ```mermaid
 flowchart TB
-  subgraph P["Petugas"]
-    p0(["Mulai"])
-    p1["Buka Beranda"]
-    p2{"Ganti filter ke 30 Hari Terakhir?"}
-    p3["Buka detail untuk melihat catatan"]
-    z(["Selesai"])
-  end
-  subgraph S["Sistem"]
-    s1["Ambil riwayat milik petugas (status bukan tertunda)"]
-    s2["Terapkan filter (bawaan: hari ini)"]
-    s3["Tampilkan kartu riwayat, terbaru di atas"]
-    s4["Tampilkan riwayat milik petugas dalam 30 hari terakhir"]
-  end
-  p0 --> p1
-  p1 --> s1
-  s1 --> s2
-  s2 --> s3
-  s3 --> p2
-  p2 -->|"Ya"| s4
-  s4 --> p3
-  p2 -->|"Tidak"| p3
-  p3 --> z
+    subgraph PTG["Petugas"]
+        S@{ shape: f-circ, label: "start" }
+        A1(["Buka Beranda"])
+        D2{"Filter yang dipilih?"}
+        A6(["Buka detail riwayat untuk melihat catatan"])
+        E2@{ shape: fr-circ, label: "end" }
+    end
+    subgraph SIS["Sistem"]
+        A2(["Ambil riwayat milik petugas berstatus selain tertunda"])
+        D1{"Riwayat tersedia?"}
+        A3(["Tampilkan keadaan kosong"])
+        E1@{ shape: fr-circ, label: "end" }
+        A4(["Tampilkan kartu riwayat hari ini, terbaru di atas"])
+        A5(["Tampilkan riwayat 30 hari terakhir"])
+        M1{ }
+    end
+
+    S --> A1 --> A2 --> D1
+    D1 -->|"[belum ada riwayat]"| A3 --> E1
+    D1 -->|"[ada riwayat]"| A4 --> D2
+    D2 -->|"[30 Hari Terakhir]"| A5 --> M1
+    D2 -->|"[Hari Ini]"| M1
+    M1 --> A6 --> E2
 ```
 
-AD-10 menunjukkan petugas membuka Beranda sehingga sistem menampilkan riwayat milik petugas hari ini (status bukan tertunda); petugas dapat mengganti filter ke 30 Hari Terakhir, yang menampilkan riwayat sejak 30 hari ke belakang, dan membuka detail untuk melihat catatan.
+AD-10 menunjukkan petugas membuka Beranda sehingga sistem mengambil riwayat milik petugas yang berstatus selain tertunda (filter bawaan hari ini). Bila belum ada riwayat, ditampilkan keadaan kosong. Bila ada, sistem menampilkan kartu riwayat dengan yang terbaru di atas. Petugas dapat tetap memakai filter Hari Ini atau memilih 30 Hari Terakhir, yang menampilkan riwayat miliknya sejak 30 hari ke belakang, lalu membuka detail untuk melihat catatan.
 
 [Gambar 4.14 Activity Diagram Melihat Riwayat Pengecekan — sisipkan diagram]
 
 ```mermaid
 flowchart TB
-  subgraph A["Admin"]
-    a0(["Mulai"])
-    a1["Buka menu Riwayat"]
-    a2["Ketik kata kunci / pilih filter kategori & status"]
-    a3["Buka modal detail"]
-    z(["Selesai"])
-  end
-  subgraph S["Sistem"]
-    s1["Tampilkan riwayat terbaru (25 per halaman)"]
-    s2["Cari & filter riwayat"]
-    s3["Tampilkan tabel riwayat + badge status"]
-    s4["Tampilkan kode, alat, form, petugas, waktu, status, catatan"]
-  end
-  a0 --> a1
-  a1 --> s1
-  s1 --> a2
-  a2 --> s2
-  s2 --> s3
-  s3 --> a3
-  a3 --> s4
-  s4 --> z
+    subgraph ADM["Admin"]
+        S@{ shape: f-circ, label: "start" }
+        A1(["Buka menu Riwayat"])
+        A3(["Ketik kata kunci atau pilih filter kategori dan status"])
+        A6(["Buka modal detail"])
+    end
+    subgraph SIS["Sistem"]
+        A2(["Tampilkan riwayat terbaru 25 per halaman"])
+        A4(["Cari dan filter riwayat"])
+        D1{"Hasil ditemukan?"}
+        A5(["Tampilkan keadaan kosong"])
+        E1@{ shape: fr-circ, label: "end" }
+        A7(["Tampilkan tabel riwayat dengan badge status"])
+        A8(["Tampilkan kode, alat, form, petugas, waktu, status, dan catatan (tanda #quot;-#quot; bila data sudah dihapus)"])
+        E2@{ shape: fr-circ, label: "end" }
+    end
+
+    S --> A1 --> A2 --> A3 --> A4 --> D1
+    D1 -->|"[tidak ada hasil]"| A5 --> E1
+    D1 -->|"[ada hasil]"| A7 --> A6 --> A8 --> E2
 ```
 
-AD-11 menunjukkan admin membuka menu Riwayat, mengetik kata kunci atau memilih filter kategori dan status, lalu sistem menampilkan tabel riwayat dengan badge status; admin membuka modal detail untuk melihat kode, alat, form, petugas, waktu, status, dan catatan.
+AD-11 menunjukkan admin membuka menu Riwayat dan sistem menampilkan riwayat terbaru (25 per halaman). Admin mengetik kata kunci atau memilih filter kategori dan status, lalu sistem mencari dan menyaring riwayat. Bila tidak ada hasil ditampilkan keadaan kosong. Bila ada, sistem menampilkan tabel riwayat dengan badge status, dan admin membuka modal detail untuk melihat kode, alat, form, petugas, waktu, status, dan catatan. Riwayat yang alat, form, atau petugasnya sudah dihapus tetap tampil dengan tanda "-".
 
 [Gambar 4.15 Activity Diagram Melihat Dasbor — sisipkan diagram]
 
 ```mermaid
 flowchart TB
-  subgraph A["Admin"]
-    a0(["Mulai"])
-    a1["Buka Dasbor"]
-    a2["Pilih periode 7 / 30 hari"]
-    z(["Selesai"])
-  end
-  subgraph S["Sistem"]
-    s1["Hitung jumlah alat per status"]
-    s2["Hitung progres form hari ini"]
-    s3["Hitung form terisi per hari (periode)"]
-    s4["Ambil pengguna aktif (maks. 5)"]
-    s5["Tampilkan donat, grafik garis, daftar pengguna"]
-  end
-  a0 --> a1
-  a1 --> a2
-  a2 --> s1
-  s1 --> s2
-  s2 --> s3
-  s3 --> s4
-  s4 --> s5
-  s5 --> z
+    subgraph ADM["Admin"]
+        S@{ shape: f-circ, label: "start" }
+        A1(["Buka Dasbor"])
+        D1{"Periode yang dipilih?"}
+        A8(["Pilih periode 30 hari"])
+    end
+    subgraph SIS["Sistem"]
+        A2(["Hitung jumlah alat per status"])
+        A3(["Hitung progres form hari ini"])
+        A4(["Hitung jumlah form terisi per hari periode 7 hari"])
+        A5(["Ambil lima pengguna aktif"])
+        A6(["Tampilkan donat status alat, donat progres hari ini, grafik garis, dan daftar pengguna aktif"])
+        A9(["Hitung ulang jumlah form terisi per hari periode 30 hari"])
+        A10(["Tampilkan grafik garis 30 hari"])
+        E1@{ shape: fr-circ, label: "end" }
+    end
+
+    S --> A1 --> A2 --> A3 --> A4 --> A5 --> A6 --> D1
+    D1 -->|"[tetap 7 hari]"| E1
+    D1 -->|"[30 hari]"| A8 --> A9 --> A10 --> E1
 ```
 
-AD-12 menunjukkan admin membuka Dasbor dan memilih periode 7 atau 30 hari. Sistem menghitung jumlah alat per status, progres form hari ini, form terisi per hari, dan pengguna aktif, lalu menampilkan donat, grafik garis, dan daftar pengguna.
+AD-12 menunjukkan admin membuka Dasbor dengan periode bawaan 7 hari. Sistem menghitung jumlah alat per status, progres form hari ini, dan jumlah form terisi per hari, mengambil lima pengguna aktif, lalu menampilkan donat status alat, donat progres hari ini, grafik garis, dan daftar pengguna aktif. Bila admin memilih periode 30 hari, sistem menghitung ulang jumlah form terisi per hari untuk 30 hari dan menampilkan grafik garis yang baru.
 
 ## 4.5 Sequence Diagram
 
@@ -1376,10 +1387,10 @@ sequenceDiagram
   C-->>V: view admin.riwayat.index
   V-->>A: tabel riwayat
   A->>V: klik baris
-  V-->>A: modal detail (kode(), alat, form, petugas, waktu, status, catatan)
+  V-->>A: modal detail (kode(), alat, form, petugas, waktu, status, catatan; data yang sudah dihapus tampil "-")
 ```
 
-SD-11 menggambarkan admin membuka menu Riwayat. RiwayatPengecekanController menerapkan pencarian serta filter kategori dan status pada model RiwayatPengecekan dengan pagination 25 baris, mengambil daftar kategori untuk filter, lalu menampilkan tabel; detail riwayat dibuka melalui modal.
+SD-11 menggambarkan admin membuka menu Riwayat. RiwayatPengecekanController menerapkan pencarian serta filter kategori dan status pada model RiwayatPengecekan dengan pagination 25 baris, mengambil daftar kategori untuk filter, lalu menampilkan tabel; detail riwayat dibuka melalui modal. Bila alat, form, atau petugas terkait sudah dihapus, relasinya bernilai kosong (nullOnDelete) sehingga halaman menampilkan tanda "-" pada kolom tersebut tanpa mengubah alur.
 
 [Gambar 4.27 Sequence Diagram Melihat Dasbor — sisipkan diagram]
 
