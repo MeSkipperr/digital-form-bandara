@@ -958,470 +958,772 @@ AD-12 menunjukkan admin membuka Dasbor dengan periode bawaan 7 hari. Sistem meng
 
 ## 4.5 Sequence Diagram
 
-Setiap use case digambarkan dalam satu sequence diagram (SD-01 sampai SD-12) yang konsisten dengan activity diagram dan use case description. Lifeline memakai nama komponen nyata pada aplikasi (View Blade, Controller, FormRequest, Model, Service, dan Database), dan nama method memakai nama method pada kode di folder app/.
+Setiap use case digambarkan dalam satu sequence diagram (SD-01 sampai SD-12) yang konsisten dengan activity diagram dan use case description. Partisipan disusun dengan pola Boundary-Control-Entity. Boundary memakai nama berkas view Blade, control memakai nama class Controller, FormRequest, Service, atau Command, dan entity memakai nama tabel database. Nama method memakai nama method pada kode di folder app/. Gambar kedua belas sequence diagram dibuat pada satu kanvas Excalidraw, satu frame untuk setiap diagram, dengan simbol aktor, boundary, control, dan entity.
 
 [Gambar 4.16 Sequence Diagram Login & Logout — sisipkan diagram]
 
 ```mermaid
 sequenceDiagram
-  actor U as Pengguna
-  participant V as Halaman Login (Blade)
-  participant C as LoginController
-  participant M as Pengguna (Model)
-  participant DB as Database
-  U->>V: buka halaman login, isi username & kata sandi, klik Masuk
-  V->>C: POST /login
-  C->>C: validasi isian (id, password wajib)
-  C->>M: where(id, aktif = true)->first()
-  M->>DB: SELECT pengguna
-  DB-->>M: data pengguna
-  M-->>C: Pengguna / null
-  C->>M: cocokKataSandi(kataSandi)
-  M-->>C: true / false
-  alt valid
-    C->>C: Auth::login, session()->regenerate()
-    C-->>U: redirect Dasbor (admin) / Beranda (petugas)
-  else tidak valid
-    C-->>V: kembali dengan pesan galat seragam
+  title sd Login & Logout
+  actor U as Pengguna<br/>(Admin / Petugas)
+  participant L as «boundary»<br/>login.blade.php
+  participant C as «control»<br/>LoginController
+  participant P as «entity»<br/>pengguna
+  participant D as «boundary»<br/>dasbor.blade.php /<br/>beranda.blade.php
+
+  U->>+L: Buka halaman login
+  L->>+C: showLogin()
+  C-->>-L: view('auth.login')
+  L-->>U: Tampilkan formulir login
+  U->>L: Isi username dan kata sandi, klik Masuk
+  L->>+C: login(Request)
+  C->>C: validate(id, password)
+  alt Isian kosong
+    C-->>L: back()->withErrors(pesan wajib diisi)
+    L-->>U: Tampilkan pesan wajib diisi
+  else Isian lengkap
+    C->>+P: where(id, aktif = true)->first()
+    P-->>-C: Pengguna / null
+    opt Pengguna ditemukan
+      C->>+P: cocokKataSandi(kataSandi)
+      P-->>-C: true / false
+    end
+    alt Kredensial tidak valid
+      C-->>L: back()->withErrors(pesan galat seragam)
+      L-->>U: Tampilkan pesan galat seragam
+    else Kredensial valid
+      C->>C: Auth::login(Pengguna), session()->regenerate()
+      alt Peran admin
+        C->>D: redirect()->intended(admin.dasbor)
+      else Peran petugas
+        C->>D: redirect()->intended(petugas.beranda)
+      end
+      D-->>U: Tampilkan Dasbor (admin) / Beranda (petugas)
+    end
   end
-  U->>V: klik Keluar
-  V->>C: POST /logout
-  C->>C: Auth::logout, session()->invalidate(), regenerateToken()
-  C-->>U: redirect halaman login
+  deactivate C
+  deactivate L
+  U->>+D: Klik Keluar
+  D->>+C: logout(Request)
+  C->>C: Auth::logout(), session()->invalidate(), regenerateToken()
+  C-->>-L: redirect()->route('login')
+  deactivate D
+  L-->>U: Tampilkan halaman login
 ```
 
-SD-01 menggambarkan pengguna membuka halaman login dan mengirim username serta kata sandi ke LoginController. Controller memvalidasi isian, mencari pengguna aktif pada model Pengguna, lalu mencocokkan kata sandi dengan cocokKataSandi. Bila valid, sesi dibuat dan diregenerasi lalu pengguna diarahkan ke Dasbor (admin) atau Beranda (petugas); bila tidak valid, controller kembali ke halaman login dengan pesan galat seragam. Saat Keluar, controller menghapus sesi, meregenerasi token, dan mengarahkan ke halaman login.
+SD-01 menggambarkan pengguna (Admin atau Petugas) membuka halaman login.blade.php yang meminta formulir ke LoginController::showLogin. Setelah mengisi username dan kata sandi lalu menekan Masuk, halaman mengirim login(Request) ke LoginController, yang memvalidasi isian wajib. Bila ada isian kosong, controller kembali dengan pesan wajib diisi. Bila lengkap, controller mencari pengguna aktif pada tabel pengguna, lalu mencocokkan kata sandi dengan cocokKataSandi. Kredensial yang salah atau akun nonaktif menghasilkan pesan galat seragam di halaman login. Bila valid, sesi dibuat dan diregenerasi, lalu admin diarahkan ke Dasbor dan petugas ke Beranda. Saat menekan Keluar, LoginController::logout menghapus sesi, meregenerasi token, dan mengarahkan pengguna kembali ke halaman login. Alur ini sama dengan AD-01 dan langkah 1 sampai 8 pada UC-01.
+
+Partisipan SD-01 diambil dari file berikut (path dan nomor baris dihitung dari akar proyek).
+
+| Partisipan | Jenis | Sumber (file:baris) |
+| --- | --- | --- |
+| Pengguna (Admin / Petugas) | Aktor | Kolom `peran` pada tabel pengguna, nilai admin dan petugas (`app/Models/Pengguna.php:28`) |
+| login.blade.php | Boundary (tampilan) | `resources/views/auth/login.blade.php:65` (form POST ke `route('login.post')`) |
+| dasbor.blade.php / beranda.blade.php | Boundary (tampilan) | `resources/views/admin/dasbor.blade.php` (memakai layout `resources/views/components/layouts/admin.blade.php:77`) dan `resources/views/petugas/beranda.blade.php:93` serta `:126` |
+| LoginController | Control (proses) | `app/Http/Controllers/Auth/LoginController.php:12`: `showLogin()` baris 14, `login()` baris 25, `logout()` baris 74; rute `routes/web.php:16-20` |
+| pengguna | Entity (tabel) | Model `app/Models/Pengguna.php:15`, `cocokKataSandi()` baris 66; migrasi `database/migrations/2026_11_11_000006_create_pengguna_table.php:14` |
+
+Pesan pada diagram diambil dari `LoginController.php`: `validate(id, password)` baris 27, `where(id, aktif = true)->first()` baris 48, `cocokKataSandi()` baris 53, `Auth::login()` dan `session()->regenerate()` baris 56-57, `redirect()->intended()` baris 60 dan 63, `back()->withErrors()` baris 69, serta `Auth::logout()`, `session()->invalidate()`, dan `regenerateToken()` baris 76-78.
 
 [Gambar 4.17 Sequence Diagram Mengelola Pengguna — sisipkan diagram]
 
 ```mermaid
 sequenceDiagram
+  title sd Mengelola Pengguna
   actor A as Admin
-  participant V as Halaman Pengguna (Blade)
-  participant C as PenggunaController
-  participant RQ as StorePenggunaRequest / UpdatePenggunaRequest
-  participant M as Pengguna (Model)
-  participant DB as Database
-  A->>V: buka menu Pengguna
-  V->>C: GET /admin/pengguna (cari)
-  C->>M: query cari nama/id, orderBy nama, paginate
-  M->>DB: SELECT pengguna
-  DB-->>M: data
-  M-->>C: daftarPengguna
-  C-->>A: tampil daftar pengguna
+  participant V as «boundary»<br/>pengguna/index.blade.php
+  participant C as «control»<br/>PenggunaController
+  participant RQ as «control»<br/>StorePenggunaRequest /<br/>UpdatePenggunaRequest
+  participant E as «entity»<br/>pengguna
+
+  A->>+V: Buka menu Pengguna (cari)
+  V->>+C: index(Request)
+  C->>+E: where(nama / id like cari)->orderBy(nama)->paginate()
+  E-->>-C: daftarPengguna
+  C-->>-V: view('admin.pengguna.index')
+  V-->>-A: Tampilkan daftar pengguna
   alt Tambah
-    A->>V: isi data, klik Simpan
-    V->>C: POST /admin/pengguna
-    C->>RQ: validasi (id unik, peran valid, kata sandi min 8)
-    RQ-->>C: data valid / pesan galat
-    C->>M: hashKataSandi(kata_sandi)
-    C->>M: create(data + aktif)
-    M->>DB: INSERT pengguna
+    A->>+V: Isi data pengguna, klik Simpan
+    V->>+C: store(StorePenggunaRequest)
+    C->>+RQ: validasi (id unik, peran valid, kata sandi min 8)
+    alt Data tidak valid
+      RQ-->>V: back()->withErrors(pesan galat)
+      V-->>A: Tampilkan pesan galat pada formulir
+    else Data valid
+      RQ-->>-C: data valid
+      C->>+E: hashKataSandi(kata_sandi)
+      E-->>-C: kata_sandi_hash
+      C->>+E: create(data + aktif = true)
+      deactivate E
+      C-->>-V: back()->with(status)
+      V-->>-A: Tampilkan pesan pengguna berhasil ditambahkan
+    end
   else Ubah
-    A->>V: ubah data / status aktif / kata sandi baru
-    V->>C: PUT /admin/pengguna/{pengguna}
-    C->>RQ: validasi
-    C->>M: hashKataSandi bila kata sandi diisi
-    C->>M: update(data)
-    M->>DB: UPDATE pengguna
+    A->>+V: Ubah data, status aktif, atau kata sandi baru
+    V->>+C: update(UpdatePenggunaRequest, Pengguna)
+    C->>+RQ: validasi (id unik, peran valid)
+    alt Data tidak valid
+      RQ-->>V: back()->withErrors(pesan galat)
+      V-->>A: Tampilkan pesan galat pada formulir
+    else Data valid
+      RQ-->>-C: data valid
+      opt Kata sandi baru diisi
+        C->>+E: hashKataSandi(kata_sandi)
+        E-->>-C: kata_sandi_hash
+      end
+      C->>+E: update(data)
+      deactivate E
+      C-->>-V: back()->with(status)
+      V-->>-A: Tampilkan pesan pengguna berhasil diperbarui
+    end
   end
-  C-->>A: kembali + pesan sukses
 ```
 
-SD-02 menggambarkan admin membuka menu Pengguna sehingga PenggunaController mengambil daftar pengguna dari model Pengguna (pencarian, urut nama, pagination). Pada alur Tambah, StorePenggunaRequest memvalidasi data, kata sandi di-hash dengan hashKataSandi, lalu pengguna disimpan; pada alur Ubah, UpdatePenggunaRequest memvalidasi dan kata sandi di-hash hanya bila diisi. Controller kemudian kembali dengan pesan sukses.
+SD-02 menggambarkan admin membuka menu Pengguna sehingga PenggunaController::index mengambil daftar dari tabel pengguna (pencarian, urut nama, pagination). Pada alur Tambah, StorePenggunaRequest memvalidasi data, kata sandi di-hash dengan hashKataSandi, lalu pengguna dibuat dengan status aktif. Pada alur Ubah, UpdatePenggunaRequest memvalidasi dan kata sandi di-hash hanya bila diisi, lalu data diperbarui. Bila validasi gagal, FormRequest menghentikan proses sehingga controller tidak dijalankan dan pesan galat (back()->withErrors) langsung ditampilkan pada formulir. Bila valid, controller kembali ke halaman dengan pesan sukses.
+
+Partisipan SD-02 diambil dari file berikut (path dan nomor baris dihitung dari akar proyek).
+
+| Partisipan | Jenis | Sumber (file:baris) |
+| --- | --- | --- |
+| Admin | Aktor | Peran admin pada rute `peran:admin` (`routes/web.php:33`) |
+| pengguna/index.blade.php | Boundary (tampilan) | `resources/views/admin/pengguna/index.blade.php` dan form modal `resources/views/admin/pengguna/partials/form-pengguna.blade.php:17` |
+| PenggunaController | Control (proses) | `app/Http/Controllers/Admin/PenggunaController.php:14`: `index()` baris 16, `store()` baris 37, `update()` baris 51; rute `routes/web.php:35-37` |
+| StorePenggunaRequest / UpdatePenggunaRequest | Control (validasi) | `app/Http/Requests/StorePenggunaRequest.php:9`, `app/Http/Requests/UpdatePenggunaRequest.php:8` |
+| pengguna | Entity (tabel) | Model `app/Models/Pengguna.php:15`, `hashKataSandi()` baris 58 |
 
 [Gambar 4.18 Sequence Diagram Mengelola Kategori Alat — sisipkan diagram]
 
 ```mermaid
 sequenceDiagram
+  title sd Mengelola Kategori Alat
   actor A as Admin
-  participant V as Modal Kelola Kategori (Blade + app.js)
-  participant C as KategoriAlatController
-  participant RQ as Store/Update/DestroyKategoriAlatRequest
-  participant K as KategoriAlat (Model)
-  participant M as Alat dan TemplateForm (Model)
-  participant DB as Database
-  A->>V: buka Kelola Kategori
+  participant VA as «boundary»<br/>alat/index.blade.php
+  participant CA as «control»<br/>AlatController
+  participant V as «boundary»<br/>modal-kelola-kategori.blade.php
+  participant C as «control»<br/>KategoriAlatController
+  participant RQ as «control»<br/>Store/Update/Destroy<br/>KategoriAlatRequest
+  participant K as «entity»<br/>kategori_alat
+  participant AL as «entity»<br/>alat
+  participant TF as «entity»<br/>template_form
+
+  A->>+VA: Buka menu Alat
+  VA->>+CA: index(Request)
+  CA->>+K: withCount(alat, templateForm)->orderBy(id)->get()
+  K-->>-CA: daftarKategori
+  CA-->>-VA: view('admin.alat.index', daftarKategori)
+  VA-->>-A: Tampilkan halaman Alat
+  A->>+V: Klik Kelola Kategori
+  V-->>A: Tampilkan daftar kategori (nama, jumlah alat dan form)
   alt Tambah / Ubah
-    A->>V: isi nama, klik Simpan
-    V->>C: POST /admin/kategori-alat atau PUT /admin/kategori-alat/{kategoriAlat}
-    C->>RQ: validasi nama
-    RQ-->>C: data valid / pesan galat
-    C->>K: create(data) / update(data)
-    K->>DB: INSERT / UPDATE kategori_alat
-    C-->>V: JSON id & nama (atau kembali + pesan sukses)
-  else Hapus
-    A->>V: pilih kategori, (kategori tujuan), klik Hapus
-    V->>C: DELETE /admin/kategori-alat/{kategoriAlat}
-    C->>RQ: validasi pindah_ke (wajib bila masihDipakai)
-    RQ->>K: masihDipakai()
-    K-->>RQ: true / false
-    RQ-->>C: pindah_ke valid / pesan galat
-    C->>DB: BEGIN TRANSACTION
-    opt pindah_ke terisi
-      C->>M: update(id_kategori_alat = pindah_ke)
-      M->>DB: UPDATE alat, template_form
+    A->>V: Isi nama kategori, klik Simpan
+    V->>+C: store() / update(KategoriAlat)
+    C->>+RQ: validasi nama (wajib, maks 100, unik)
+    alt Nama tidak valid
+      RQ-->>V: 422 JSON errors / back()->withErrors(pesan galat)
+      V-->>A: Tampilkan pesan galat pada modal
+    else Nama valid
+      RQ-->>-C: data valid
+      C->>+K: create(data) / update(data)
+      deactivate K
+      C-->>-V: JSON id dan nama / back()->with(status)
+      V-->>-A: Tampilkan daftar kategori terbaru
     end
-    C->>K: delete()
-    K->>DB: DELETE kategori_alat
-    C->>DB: COMMIT
-    C-->>V: JSON id & pindah_ke (atau kembali + pesan sukses)
+  else Hapus
+    A->>+V: Pilih kategori (+ kategori tujuan), klik Hapus
+    V->>+C: destroy(DestroyKategoriAlatRequest, KategoriAlat)
+    C->>+RQ: validasi pindah_ke
+    RQ->>+K: masihDipakai()
+    K-->>-RQ: true / false
+    alt pindah_ke tidak valid
+      RQ-->>V: 422 JSON errors / back()->withErrors(pesan galat)
+      V-->>A: Tampilkan pesan galat pada modal
+    else pindah_ke valid
+      RQ-->>-C: pindah_ke valid
+      C->>C: DB::transaction()
+      opt pindah_ke terisi
+        C->>+AL: update(id_kategori_alat = pindah_ke)
+        deactivate AL
+        C->>+TF: update(id_kategori_alat = pindah_ke)
+        deactivate TF
+      end
+      C->>+K: delete()
+      deactivate K
+      C-->>-V: JSON id dan pindah_ke / back()->with(status)
+      V-->>-A: Tampilkan daftar kategori tanpa kategori terhapus
+    end
   end
 ```
 
-SD-03 menggambarkan pengelolaan kategori dari modal Kelola Kategori. Alur Tambah/Ubah divalidasi oleh Store/UpdateKategoriAlatRequest lalu disimpan oleh KategoriAlat. Pada alur Hapus, DestroyKategoriAlatRequest memeriksa masihDipakai() untuk mewajibkan kategori tujuan; controller kemudian memindahkan alat dan template form ke kategori tujuan dan menghapus kategori dalam satu transaksi.
+SD-03 menggambarkan pengelolaan kategori dari modal Kelola Kategori. Admin membuka menu Alat sehingga AlatController::index mengambil daftar kategori beserta jumlah alat dan template form dari tabel kategori_alat, lalu halaman alat/index.blade.php memuat modal Kelola Kategori. Saat admin menekan Kelola Kategori, modal menampilkan daftar kategori tersebut. Alur Tambah atau Ubah divalidasi oleh Store/UpdateKategoriAlatRequest lalu disimpan ke tabel kategori_alat. Pada alur Hapus, DestroyKategoriAlatRequest memeriksa masihDipakai() untuk mewajibkan kategori tujuan. Bila validasi gagal, FormRequest langsung menghentikan proses sehingga controller tidak dijalankan dan pesan galat (422 JSON atau back()->withErrors) langsung dikirim ke modal, lalu ditampilkan kepada admin. Bila valid, controller, dalam satu transaksi, memindahkan alat dan template form ke kategori tujuan (bila ada) dan menghapus kategori.
+
+Partisipan SD-03 diambil dari file berikut (path dan nomor baris dihitung dari akar proyek).
+
+| Partisipan | Jenis | Sumber (file:baris) |
+| --- | --- | --- |
+| Admin | Aktor | Peran admin pada rute `peran:admin` (`routes/web.php:33`) |
+| alat/index.blade.php | Boundary (tampilan) | `resources/views/admin/alat/index.blade.php:7` (tombol Kelola Kategori) dan `:90` (memuat modal) |
+| AlatController | Control (proses) | `app/Http/Controllers/Admin/AlatController.php:17`: `index()` baris 24, `daftarKategori()` baris 121; rute `routes/web.php:38` |
+| modal-kelola-kategori.blade.php | Boundary (tampilan) | `resources/views/admin/alat/partials/modal-kelola-kategori.blade.php:2`, daftar kategori `resources/views/admin/alat/partials/daftar-kategori.blade.php:31` |
+| KategoriAlatController | Control (proses) | `app/Http/Controllers/Admin/KategoriAlatController.php:18`: `store()` baris 20, `update()` baris 31, `destroy()` baris 42; rute `routes/web.php:57-59` |
+| Store/Update/DestroyKategoriAlatRequest | Control (validasi) | `app/Http/Requests/StoreKategoriAlatRequest.php:7`, `app/Http/Requests/UpdateKategoriAlatRequest.php:8`, `app/Http/Requests/DestroyKategoriAlatRequest.php:9` |
+| kategori_alat | Entity (tabel) | Model `app/Models/KategoriAlat.php:12`, `masihDipakai()` baris 38, relasi `alat()` baris 22 dan `templateForm()` baris 30 |
+| alat | Entity (tabel) | Model `app/Models/Alat.php:15` |
+| template_form | Entity (tabel) | Model `app/Models/TemplateForm.php:14` |
 
 [Gambar 4.19 Sequence Diagram Mengelola Alat & Mengunduh QR — sisipkan diagram]
 
 ```mermaid
 sequenceDiagram
+  title sd Mengelola Alat & Mengunduh QR
   actor A as Admin
-  participant V as Halaman Alat (Blade)
-  participant C as AlatController
-  participant RQ as StoreAlatRequest / UpdateAlatRequest
-  participant M as Alat (Model)
-  participant F as FormAlat (Model)
-  participant Q as Komponen qr-code (BaconQrCode)
-  participant DB as Database
-  A->>V: buka menu Alat
-  V->>C: GET /admin/alat (cari, kategori, status)
-  C->>M: with(kategoriAlat), filter, orderBy id, paginate
-  M->>DB: SELECT alat
-  DB-->>M: data
-  C-->>A: tampil daftar alat
+  participant V as «boundary»<br/>alat/index.blade.php /<br/>alat/show.blade.php
+  participant C as «control»<br/>AlatController
+  participant RQ as «control»<br/>StoreAlatRequest /<br/>UpdateAlatRequest
+  participant AL as «entity»<br/>alat
+  participant FA as «entity»<br/>form_alat
+  participant RP as «entity»<br/>riwayat_pengecekan
+  participant Q as «boundary»<br/>qr-code.blade.php
+
+  A->>+V: Buka menu Alat (cari, kategori, status)
+  V->>+C: index(Request)
+  C->>+AL: with(kategoriAlat)->filter()->orderBy(id)->paginate()
+  AL-->>-C: daftarAlat
+  C-->>-V: view('admin.alat.index')
+  V-->>-A: Tampilkan daftar alat
   alt Tambah
-    A->>V: isi data, klik Simpan
-    V->>C: POST /admin/alat
-    C->>RQ: validasi (id unik alpha_dash max 20, kategori ada)
-    RQ-->>C: data valid / pesan galat
-    C->>M: create(data + status bagus)
-    M->>DB: INSERT alat
-    C-->>A: redirect detail alat + pesan sukses
-  else Ubah
-    V->>C: PUT /admin/alat/{alat}
-    C->>RQ: validasi
-    C->>M: update(data)
-    M->>DB: UPDATE alat
-    C-->>A: kembali + pesan sukses
-  else Hapus
-    V->>C: DELETE /admin/alat/{alat}
-    C->>DB: BEGIN TRANSACTION
-    loop setiap form terpasang
-      C->>F: lepasSebelumIndukDihapus()
-      F->>DB: hapus riwayat tertunda (dan form_alat bila belum ada riwayat tercatat)
+    A->>+V: Isi data alat, klik Simpan
+    V->>+C: store(StoreAlatRequest)
+    C->>+RQ: validasi (id unik, kategori ada)
+    alt Data tidak valid
+      RQ-->>V: back()->withErrors(pesan galat)
+      V-->>A: Tampilkan pesan galat pada formulir
+    else Data valid
+      RQ-->>-C: data valid
+      C->>+AL: create(data + status = bagus)
+      deactivate AL
+      C-->>-V: redirect()->route(admin.alat.show)
+      V-->>-A: Tampilkan detail alat dan pesan sukses
     end
-    C->>M: delete()
-    M->>DB: DELETE alat
-    C->>DB: COMMIT
-    C-->>A: redirect daftar alat + pesan sukses
+  else Ubah
+    A->>+V: Ubah data alat, klik Simpan
+    V->>+C: update(UpdateAlatRequest, Alat)
+    C->>+RQ: validasi
+    alt Data tidak valid
+      RQ-->>V: back()->withErrors(pesan galat)
+      V-->>A: Tampilkan pesan galat pada formulir
+    else Data valid
+      RQ-->>-C: data valid
+      C->>+AL: update(data)
+      deactivate AL
+      C-->>-V: back()->with(status)
+      V-->>-A: Tampilkan pesan alat berhasil diperbarui
+    end
+  else Hapus
+    A->>+V: Pilih Hapus pada alat
+    V->>+C: destroy(Alat)
+    C->>C: DB::transaction()
+    loop Setiap form terpasang
+      C->>+FA: lepasSebelumIndukDihapus()
+      FA->>+RP: punyaRiwayatTercatat()
+      RP-->>-FA: true / false
+      FA->>+RP: delete(status = tertunda)
+      deactivate RP
+      opt Belum punya riwayat tercatat
+        FA->>FA: delete()
+      end
+      deactivate FA
+    end
+    C->>+AL: delete()
+    deactivate AL
+    C-->>-V: redirect()->route(admin.alat.index)
+    V-->>-A: Tampilkan daftar alat dan pesan sukses
   else Unduh QR
-    V->>C: GET /admin/alat/{alat}
-    C-->>V: view detail alat + form terpasang
-    V->>Q: x-qr-code(value = id alat)
-    Q-->>V: SVG QR
-    A->>V: klik Unduh QR
-    V-->>A: file JPG (SVG digambar ke canvas oleh app.js)
+    A->>+V: Buka detail alat
+    V->>+C: show(Alat)
+    C->>+AL: load(kategoriAlat), formAlat()
+    AL-->>-C: alat + form terpasang
+    C-->>-V: view('admin.alat.show')
+    V->>+Q: x-qr-code(value = id alat)
+    Q-->>-V: SVG QR
+    V-->>A: Tampilkan detail alat dan QR
+    A->>V: Klik Unduh QR
+    V-->>-A: File JPG (SVG digambar ke canvas oleh app.js)
   end
 ```
 
-SD-04 menggambarkan pengelolaan alat oleh AlatController. Daftar alat diambil dengan pencarian, filter kategori dan status, serta pagination. Tambah dan Ubah divalidasi oleh StoreAlatRequest/UpdateAlatRequest (alat baru berstatus bagus). Hapus melepas form terpasang melalui FormAlat::lepasSebelumIndukDihapus lalu menghapus alat dalam satu transaksi. Unduh QR menampilkan detail alat yang memuat komponen qr-code (BaconQrCode) berisi ID alat, kemudian gambar QR disimpan sebagai file JPG.
+SD-04 menggambarkan pengelolaan alat oleh AlatController. Daftar alat diambil dengan pencarian, filter kategori dan status, serta pagination. Tambah dan Ubah divalidasi oleh StoreAlatRequest dan UpdateAlatRequest (alat baru berstatus bagus); bila tidak valid, pesan galat langsung ditampilkan pada formulir tanpa melewati controller. Hapus berjalan dalam satu transaksi: setiap form terpasang diproses melalui FormAlat::lepasSebelumIndukDihapus, yang selalu menghapus riwayat pengecekan berstatus tertunda pada form tersebut. Bila form sudah memiliki riwayat tercatat (status selain tertunda), baris form_alat dipertahankan sebagai arsip riwayat dan kolom id_alat-nya menjadi kosong saat alat dihapus; bila belum, baris form_alat ikut dihapus. Setelah itu alat dihapus. Unduh QR membuka detail alat yang memuat komponen qr-code berisi ID alat, kemudian gambar QR disimpan sebagai file JPG oleh app.js.
+
+Partisipan SD-04 diambil dari file berikut (path dan nomor baris dihitung dari akar proyek).
+
+| Partisipan | Jenis | Sumber (file:baris) |
+| --- | --- | --- |
+| Admin | Aktor | Peran admin pada rute `peran:admin` (`routes/web.php:33`) |
+| alat/index.blade.php / alat/show.blade.php | Boundary (tampilan) | `resources/views/admin/alat/index.blade.php`, `resources/views/admin/alat/show.blade.php:61` dan tombol unduh `resources/views/admin/alat/show.blade.php:63` |
+| AlatController | Control (proses) | `app/Http/Controllers/Admin/AlatController.php:17`: `index()` baris 24, `show()` baris 64, `store()` baris 79, `update()` baris 89, `destroy()` baris 106; rute `routes/web.php:38-42` |
+| StoreAlatRequest / UpdateAlatRequest | Control (validasi) | `app/Http/Requests/StoreAlatRequest.php:7`, `app/Http/Requests/UpdateAlatRequest.php:7` |
+| alat | Entity (tabel) | Model `app/Models/Alat.php:15` |
+| form_alat | Entity (tabel) | Model `app/Models/FormAlat.php:17`, `lepasSebelumIndukDihapus()` baris 111, `punyaRiwayatTercatat()` baris 51 |
+| riwayat_pengecekan | Entity (tabel) | Model `app/Models/RiwayatPengecekan.php:16`, scope `tercatat()` baris 68, relasi dari `FormAlat::riwayatPengecekan()` baris 43 |
+| qr-code.blade.php | Boundary (komponen) | `resources/views/components/qr-code.blade.php` (BaconQrCode); unduh JPG oleh `resources/js/app.js:22` |
 
 [Gambar 4.20 Sequence Diagram Mengelola Template Form & Poin Uji — sisipkan diagram]
 
 ```mermaid
 sequenceDiagram
+  title sd Mengelola Template Form & Poin Uji
   actor A as Admin
-  participant V as Halaman Form dan Tugas (Blade)
-  participant C as TemplateFormController
-  participant CT as TugasController
-  participant RQ as Store/UpdateTemplateFormRequest, Store/UpdateTugasRequest
-  participant T as TemplateForm (Model)
-  participant G as Tugas (Model)
-  participant F as FormAlat (Model)
-  participant ST as Storage (disk public)
-  participant DB as Database
-  A->>V: buka menu Form
-  V->>C: GET /admin/form (kategori)
-  C->>T: with(kategoriAlat), withCount(tugas, formAlat), paginate
-  T->>DB: SELECT template_form
-  DB-->>T: data
-  C-->>A: tampil daftar template
+  participant V as «boundary»<br/>form/index.blade.php /<br/>form/tugas.blade.php
+  participant C as «control»<br/>TemplateFormController
+  participant CT as «control»<br/>TugasController
+  participant RQ as «control»<br/>Store/UpdateTemplateFormRequest,<br/>Store/UpdateTugasRequest
+  participant TF as «entity»<br/>template_form
+  participant TG as «entity»<br/>tugas
+  participant FA as «entity»<br/>form_alat
+  participant ST as «entity»<br/>storage/app/public<br/>(template-form)
+
+  A->>+V: Buka menu Form (kategori)
+  V->>+C: index(Request)
+  C->>+TF: with(kategoriAlat)->withCount(tugas, formAlat)->paginate()
+  TF-->>-C: daftarForm
+  C-->>-V: view('admin.form.index')
+  V-->>-A: Tampilkan daftar template form
   alt Tambah template
-    A->>V: isi nama, kategori, gambar, klik Simpan
-    V->>C: POST /admin/form
-    C->>RQ: validasi
-    RQ-->>C: data valid / pesan galat
-    C->>ST: file(gambar)->store(template-form)
-    ST-->>C: path_gambar
-    C->>T: create(nama, id_kategori_alat, path_gambar)
-    T->>DB: INSERT template_form
-    C-->>A: redirect halaman Tugas template
-    A->>V: isi nama poin uji, klik Simpan
-    V->>CT: POST /admin/form/{templateForm}/tugas
-    CT->>RQ: validasi nama
-    CT->>G: templateForm->tugas()->create(data)
-    G->>DB: INSERT tugas
-    CT-->>A: kembali + pesan sukses
-  else Hapus template
-    V->>C: DELETE /admin/form/{templateForm}
-    C->>DB: BEGIN TRANSACTION
-    loop setiap alat terpasang
-      C->>F: lepasSebelumIndukDihapus()
+    A->>+V: Isi nama, kategori, gambar, klik Simpan
+    V->>+C: store(StoreTemplateFormRequest)
+    C->>+RQ: validasi
+    alt Data tidak valid
+      RQ-->>V: back()->withErrors(pesan galat)
+      V-->>A: Tampilkan pesan galat pada formulir
+    else Data valid
+      RQ-->>-C: data valid
+      C->>+ST: file(gambar)->store(template-form, public)
+      ST-->>-C: path_gambar
+      C->>+TF: create(nama, id_kategori_alat, path_gambar)
+      deactivate TF
+      C-->>-V: redirect()->route(admin.form.tugas.index)
+      V-->>-A: Tampilkan halaman Tugas template
     end
-    C->>G: tugas()->delete()
-    C->>T: delete()
-    C->>DB: COMMIT
-    C->>ST: hapusGambarTakTerpakai(path)
-    C-->>A: redirect daftar form + pesan sukses
+    A->>+V: Isi nama poin uji, klik Simpan
+    V->>+CT: store(StoreTugasRequest, TemplateForm)
+    CT->>+RQ: validasi nama
+    alt Data tidak valid
+      RQ-->>V: back()->withErrors(pesan galat)
+      V-->>A: Tampilkan pesan galat pada formulir
+    else Data valid
+      RQ-->>-CT: data valid
+      CT->>+TG: tugas()->create(data)
+      deactivate TG
+      CT-->>-V: redirect()->route(admin.form.tugas.index)
+      V-->>-A: Tampilkan daftar poin uji dan pesan sukses
+    end
+  else Hapus template
+    A->>+V: Pilih Hapus pada template
+    V->>+C: destroy(TemplateForm)
+    C->>C: DB::transaction()
+    loop Setiap alat terpasang
+      C->>+FA: lepasSebelumIndukDihapus()
+      deactivate FA
+    end
+    C->>+TG: tugas()->delete()
+    deactivate TG
+    C->>+TF: delete()
+    deactivate TF
+    C->>+ST: hapusGambarTakTerpakai(path_gambar)
+    deactivate ST
+    C-->>-V: redirect()->route(admin.form.index)
+    V-->>-A: Tampilkan daftar form dan pesan sukses
   end
 ```
 
-SD-05 menggambarkan pengelolaan template form oleh TemplateFormController dan poin uji oleh TugasController. Saat Tambah, gambar panduan disimpan ke storage publik, template disimpan, lalu admin diarahkan ke halaman Tugas untuk menambah poin uji. Saat Hapus, template dilepas dari semua alat, poin uji dan template dihapus dalam satu transaksi, kemudian gambar yang tidak dipakai template lain dihapus. Ubah template serta ubah/hapus poin uji mengikuti pola yang sama.
+SD-05 menggambarkan pengelolaan template form oleh TemplateFormController dan poin uji oleh TugasController. Saat Tambah, gambar panduan disimpan ke storage publik, template disimpan, lalu admin diarahkan ke halaman Tugas untuk menambah poin uji. Saat Hapus, template dilepas dari semua alat, poin uji dan template dihapus dalam satu transaksi, kemudian gambar yang tidak dipakai template lain dihapus. Pada Tambah template dan Tambah poin uji, validasi yang gagal langsung menampilkan pesan galat pada formulir tanpa melewati controller. Ubah template serta ubah dan hapus poin uji mengikuti pola yang sama.
+
+Partisipan SD-05 diambil dari file berikut (path dan nomor baris dihitung dari akar proyek).
+
+| Partisipan | Jenis | Sumber (file:baris) |
+| --- | --- | --- |
+| Admin | Aktor | Peran admin pada rute `peran:admin` (`routes/web.php:33`) |
+| form/index.blade.php / form/tugas.blade.php | Boundary (tampilan) | `resources/views/admin/form/index.blade.php`, `resources/views/admin/form/tugas.blade.php`, form modal `resources/views/admin/form/partials/form-template.blade.php:17` |
+| TemplateFormController | Control (proses) | `app/Http/Controllers/Admin/TemplateFormController.php:20`: `index()` baris 30, `store()` baris 50, `update()` baris 63, `destroy()` baris 87, `hapusGambarTakTerpakai()` baris 103; rute `routes/web.php:43-46` |
+| TugasController | Control (proses) | `app/Http/Controllers/Admin/TugasController.php:16`: `store()` baris 26; rute `routes/web.php:52-55` |
+| Store/UpdateTemplateFormRequest, Store/UpdateTugasRequest | Control (validasi) | `app/Http/Requests/StoreTemplateFormRequest.php:7`, `app/Http/Requests/UpdateTemplateFormRequest.php:5`, `app/Http/Requests/StoreTugasRequest.php:7`, `app/Http/Requests/UpdateTugasRequest.php:5` |
+| template_form | Entity (tabel) | Model `app/Models/TemplateForm.php:14` |
+| tugas | Entity (tabel) | Model `app/Models/Tugas.php:12` |
+| form_alat | Entity (tabel) | Model `app/Models/FormAlat.php:17`, `lepasSebelumIndukDihapus()` baris 111 |
+| storage/app/public (template-form) | Entity (penyimpanan berkas) | Disk `public`, folder gambar panduan pada `app/Http/Controllers/Admin/TemplateFormController.php:25`; penghapusan pada `app/Http/Controllers/Admin/TemplateFormController.php:109` |
 
 [Gambar 4.21 Sequence Diagram Memasang Form ke Alat — sisipkan diagram]
 
 ```mermaid
 sequenceDiagram
+  title sd Memasang Form ke Alat
   actor A as Admin
-  participant V as Halaman Form pada Alat (Blade)
-  participant C as FormAlatController
-  participant RQ as StoreFormAlatRequest
-  participant M as Alat (Model)
-  participant T as TemplateForm (Model)
-  participant F as FormAlat (Model)
-  participant DB as Database
-  A->>V: buka detail alat, pilih Kelola Form
-  V->>C: GET /admin/alat/{alat}/form
-  C->>M: formAlat() withCount riwayat tercatat
-  C->>T: where id_kategori_alat sama, whereNotIn terpasang
-  M->>DB: SELECT form_alat
-  T->>DB: SELECT template_form
-  DB-->>C: form terpasang + template tersedia
-  C-->>A: tampil daftar form pada alat
+  participant V as «boundary»<br/>alat/form.blade.php /<br/>alat/task.blade.php
+  participant C as «control»<br/>FormAlatController
+  participant RQ as «control»<br/>StoreFormAlatRequest
+  participant TF as «entity»<br/>template_form
+  participant FA as «entity»<br/>form_alat
+  participant RP as «entity»<br/>riwayat_pengecekan
+
+  A->>+V: Buka detail alat, pilih Kelola Form
+  V->>+C: index(Alat)
+  C->>+FA: alat->formAlat()->withCount(riwayat tercatat)
+  FA-->>-C: daftarFormAlat
+  C->>+TF: where(id_kategori_alat sama)->whereNotIn(terpasang)
+  TF-->>-C: daftarFormTersedia
+  C-->>-V: view('admin.alat.form')
+  V-->>-A: Tampilkan form terpasang dan template tersedia
   alt Pasang
-    A->>V: centang template, klik Simpan
-    V->>C: POST /admin/alat/{alat}/form
-    C->>RQ: validasi (sekategori, belum terpasang)
-    RQ-->>C: data valid / pesan galat
-    C->>M: formAlat()->createMany(id_template_form)
-    M->>DB: INSERT form_alat
-    C-->>A: redirect + pesan sukses
-  else Lepas
-    V->>C: DELETE /admin/alat/{alat}/form/{formAlat}
-    C->>F: lepasDariAlat()
-    F->>DB: BEGIN TRANSACTION, DELETE riwayat tertunda
-    F->>DB: EXISTS riwayat tercatat
-    DB-->>F: true / false
-    alt sudah punya riwayat terisi
-      F->>DB: UPDATE form_alat SET id_alat = NULL
-    else belum punya riwayat terisi
-      F->>DB: DELETE form_alat
+    A->>+V: Centang template, klik Simpan
+    V->>+C: store(StoreFormAlatRequest, Alat)
+    C->>+RQ: validasi (sekategori, belum terpasang)
+    alt Data tidak valid
+      RQ-->>V: back()->withErrors(pesan galat)
+      V-->>A: Tampilkan pesan galat pada formulir
+    else Data valid
+      RQ-->>-C: data valid
+      C->>+FA: alat->formAlat()->createMany(id_template_form)
+      deactivate FA
+      C-->>-V: redirect()->route(admin.alat.form.index)
+      V-->>-A: Tampilkan form terpasang dan pesan sukses
     end
-    F->>DB: COMMIT
-    C-->>A: redirect + pesan sukses
+  else Lihat tugas
+    A->>+V: Klik Lihat pada form terpasang
+    V->>+C: show(Alat, FormAlat)
+    C->>C: masihTerpasang() dan id_alat sesuai alat (abort 404 bila tidak)
+    C->>+TF: templateForm->tugas()->orderBy(id)->get()
+    TF-->>-C: daftarTugas
+    C-->>-V: view('admin.alat.task')
+    V-->>-A: Tampilkan poin uji (hanya baca)
+  else Lepas
+    A->>+V: Klik Lepas pada form
+    V->>+C: destroy(Alat, FormAlat)
+    C->>+FA: lepasDariAlat()
+    FA->>FA: DB::transaction()
+    FA->>+RP: tercatat()->exists()
+    RP-->>-FA: true / false
+    alt Sudah punya riwayat tercatat
+      FA->>+RP: where(status = tertunda)->delete()
+      deactivate RP
+      FA->>FA: update(id_alat = null)
+    else Belum punya riwayat tercatat
+      FA->>+RP: where(status = tertunda)->delete()
+      deactivate RP
+      FA->>FA: delete()
+    end
+    FA-->>-C: selesai
+    C-->>-V: redirect()->route(admin.alat.form.index)
+    V-->>-A: Tampilkan form terpasang dan pesan sukses
   end
 ```
 
-SD-06 menggambarkan FormAlatController menampilkan form terpasang beserta template sekategori yang belum terpasang. Pada alur Pasang, StoreFormAlatRequest memastikan template sekategori dan belum terpasang, lalu baris form_alat dibuat. Pada alur Lepas, controller memanggil lepasDariAlat() yang dalam satu transaksi menghapus riwayat tertunda, lalu menghapus form_alat bila belum ada riwayat terisi atau mengosongkan id_alat-nya bila sudah ada, sehingga riwayat terisi tetap tersimpan.
+SD-06 menggambarkan FormAlatController menampilkan form terpasang beserta template sekategori yang belum terpasang. Pada alur Pasang, StoreFormAlatRequest memastikan template sekategori dan belum terpasang, lalu baris form_alat dibuat; bila tidak valid, pesan galat langsung ditampilkan tanpa melewati controller. Pada alur Lihat tugas, controller memeriksa bahwa form masih terpasang pada alat tersebut (bila tidak, ditolak dengan galat 404), lalu mengambil poin uji dari template_form dan menampilkannya secara hanya baca. Pada alur Lepas, controller memanggil lepasDariAlat() yang dalam satu transaksi memeriksa riwayat tercatat. Bila sudah ada riwayat terisi, riwayat tertunda dihapus dan id_alat dikosongkan sehingga riwayat terisi tetap tersimpan. Bila belum ada, riwayat tertunda dan baris form_alat dihapus.
+
+Partisipan SD-06 diambil dari file berikut (path dan nomor baris dihitung dari akar proyek).
+
+| Partisipan | Jenis | Sumber (file:baris) |
+| --- | --- | --- |
+| Admin | Aktor | Peran admin pada rute `peran:admin` (`routes/web.php:33`) |
+| alat/form.blade.php / alat/task.blade.php | Boundary (tampilan) | `resources/views/admin/alat/form.blade.php`, form pasang `resources/views/admin/alat/form.blade.php:64`, tombol Lihat `resources/views/admin/alat/form.blade.php:37` dan form lepas `resources/views/admin/alat/form.blade.php:98`; daftar poin uji hanya baca `resources/views/admin/alat/task.blade.php:24` |
+| FormAlatController | Control (proses) | `app/Http/Controllers/Admin/FormAlatController.php:16`: `index()` baris 21, `store()` baris 44, `show()` baris 56, `destroy()` baris 72; rute `routes/web.php:43-46` |
+| StoreFormAlatRequest | Control (validasi) | `app/Http/Requests/StoreFormAlatRequest.php:9` |
+| template_form | Entity (tabel) | Model `app/Models/TemplateForm.php:14` |
+| form_alat | Entity (tabel) | Model `app/Models/FormAlat.php:17`, `masihTerpasang()` baris 60, `lepasDariAlat()` baris 81 |
+| riwayat_pengecekan | Entity (tabel) | Model `app/Models/RiwayatPengecekan.php:14`, `punyaRiwayatTercatat()` pada `app/Models/FormAlat.php:51` |
 
 [Gambar 4.22 Sequence Diagram Membuat Daftar Pemeriksaan Harian — sisipkan diagram]
 
 ```mermaid
 sequenceDiagram
-  participant SCH as Penjadwal Sistem (Laravel Scheduler)
-  participant CMD as GenerateRiwayatPengecekanHarian
-  participant LOG as Log (channel riwayat_pengecekan)
-  participant F as FormAlat (Model)
-  participant R as RiwayatPengecekan (Model)
-  participant DB as Database
-  SCH->>CMD: 00.00 WITA: riwayat-pengecekan:generate (handle)
-  CMD->>LOG: info("Generate riwayat_pengecekan dimulai")
-  CMD->>F: terpasang()->select(id)->chunkById(500)
-  loop setiap batch maksimal 500 form_alat
-    F->>DB: SELECT id FROM form_alat (id_alat & id_template_form tidak null)
-    DB-->>F: batch form_alat
-    F-->>CMD: daftarFormAlat
-    CMD->>R: insert(id_form_alat, status tertunda, id_pengguna null, dicek_pada null)
-    R->>DB: INSERT riwayat_pengecekan
-  end
-  alt berhasil
-    CMD->>LOG: info("selesai", jumlah, durasi_ms)
+  title sd Membuat Daftar Pemeriksaan Harian
+  actor SCH as Penjadwal Sistem
+  participant CMD as «control»<br/>GenerateRiwayatPengecekanHarian
+  participant LG as «entity»<br/>storage/logs/<br/>riwayat-pengecekan.log
+  participant FA as «entity»<br/>form_alat
+  participant RP as «entity»<br/>riwayat_pengecekan
+
+  SCH->>+CMD: handle() (riwayat-pengecekan:generate, 00.00 WITA)
+  CMD->>+LG: info(Generate riwayat_pengecekan dimulai)
+  deactivate LG
+  alt Proses berhasil
+    loop Setiap batch maksimal 500 form_alat
+      CMD->>+FA: terpasang()->select(id)->chunkById(500)
+      FA-->>-CMD: daftarFormAlat
+      CMD->>+RP: insert(id_form_alat, status = tertunda, id_pengguna = null, dicek_pada = null)
+      deactivate RP
+    end
+    CMD->>+LG: info(selesai, jumlah, durasi_ms)
+    deactivate LG
     CMD-->>SCH: SUCCESS
-  else Throwable
-    CMD->>LOG: error(pesan)
+  else Terjadi Throwable
+    CMD->>+LG: error(Generate riwayat_pengecekan gagal, pesan)
+    deactivate LG
     CMD-->>SCH: FAILURE
   end
+  deactivate CMD
 ```
 
 SD-07 menggambarkan Penjadwal Sistem menjalankan perintah riwayat-pengecekan:generate pukul 00.00 WITA. Command GenerateRiwayatPengecekanHarian mencatat log awal, mengambil form_alat terpasang per 500 baris, menyisipkan riwayat berstatus tertunda untuk setiap form, lalu mencatat jumlah dan durasi ke log dan mengembalikan SUCCESS. Bila terjadi galat, galat dicatat ke log dan command mengembalikan FAILURE.
+
+Partisipan SD-07 diambil dari file berikut (path dan nomor baris dihitung dari akar proyek).
+
+| Partisipan | Jenis | Sumber (file:baris) |
+| --- | --- | --- |
+| Penjadwal Sistem | Aktor (waktu) | `routes/console.php:11`, `dailyAt('00:00')` zona Asia/Makassar `routes/console.php:18` |
+| GenerateRiwayatPengecekanHarian | Control (proses) | `app/Console/Commands/GenerateRiwayatPengecekanHarian.php:16`: `handle()` baris 26, `UKURAN_CHUNK = 500` baris 21 |
+| storage/logs/riwayat-pengecekan.log | Entity (berkas log) | Channel `riwayat_pengecekan` `config/logging.php:76`, dipakai `app/Console/Commands/GenerateRiwayatPengecekanHarian.php:28` |
+| form_alat | Entity (tabel) | Model `app/Models/FormAlat.php:17`, scope `terpasang()` baris 71 |
+| riwayat_pengecekan | Entity (tabel) | Model `app/Models/RiwayatPengecekan.php:14`; migrasi `database/migrations/2026_11_11_000007_create_riwayat_pengecekan_table.php:15` |
 
 [Gambar 4.23 Sequence Diagram Melakukan Pemeriksaan Alat — sisipkan diagram]
 
 ```mermaid
 sequenceDiagram
+  title sd Melakukan Pemeriksaan Alat
   actor P as Petugas
-  participant S as Halaman Scan (Blade + html5-qrcode)
-  participant C as PetugasController
-  participant A as Alat (Model)
-  participant F as FormAlat (Model)
-  participant R as RiwayatPengecekan (Model)
-  participant DB as Database
-  P->>S: buka menu Scan (GET /petugas/scan, scan())
-  P->>S: arahkan kamera ke QR
-  S->>S: ambil ID alat (ID polos / segmen terakhir URL)
-  S->>C: POST /petugas/scan/proses (kode_alat)
-  C->>C: validasi format kode
-  C->>A: find(kode)
-  A-->>C: alat / null
-  C-->>S: redirect GET /petugas/cek/{token} (token = Crypt::encryptString(id alat))
-  S->>C: GET /petugas/cek/{token} (cekAlat)
-  C->>C: Crypt::decryptString(token)
-  C->>A: with(kategoriAlat, formAlat.templateForm)->find(kode)
-  A->>DB: SELECT alat, form_alat, template_form
-  DB-->>A: data
-  A-->>C: alat / null
-  alt token tidak valid, alat tidak ada, atau belum punya form
-    C-->>P: redirect Scan + pesan galat
-  else alat ditemukan
-    C-->>P: redirect ke form alat (token form terenkripsi)
-    P->>C: GET /petugas/form/{token} (tampilForm)
-    C->>F: masihTerpasang(), load alat.kategoriAlat, templateForm.tugas
-    C-->>P: view form-pengecekan (gambar panduan + poin uji)
-    P->>C: POST /petugas/form/{token} (jawaban, catatan)
-    C->>C: validasi (semua poin wajib, catatan max 1000)
-    alt validasi gagal
-      C-->>P: kembali ke form + "Semua poin pengecekan wajib diisi."
-    else valid
-      C->>C: statusHasil = kurang_bagus bila ada satu "Tidak", selain itu bagus
-      C->>DB: BEGIN TRANSACTION
-      C->>R: cari riwayat tertunda terbaru (id_form_alat)
-      R-->>C: riwayat / null
-      C->>R: update / create(id_form_alat, id_pengguna, catatan, status, dicek_pada)
-      R->>DB: UPDATE / INSERT riwayat_pengecekan
-      C->>A: update(status bagus / perlu_perbaikan)
-      A->>DB: UPDATE alat
-      C->>DB: COMMIT
-      Note over C: include UC-09 → SD-09 Mengarsipkan Hasil Pemeriksaan
-      C-->>P: redirect Beranda + pesan sukses
+  participant S as «boundary»<br/>scan.blade.php /<br/>form-pengecekan.blade.php
+  participant C as «control»<br/>PetugasController
+  participant AL as «entity»<br/>alat
+  participant FA as «entity»<br/>form_alat
+  participant RP as «entity»<br/>riwayat_pengecekan
+
+  P->>+S: Buka menu Scan
+  S->>+C: scan()
+  C-->>-S: view('petugas.scan')
+  P->>S: Arahkan kamera ke QR
+  S->>S: Ambil ID alat (ID polos / segmen terakhir URL)
+  S->>+C: prosesScan(kode_alat)
+  C->>C: Validasi format kode
+  C->>+AL: find(kode)
+  AL-->>-C: alat / null
+  alt Format tidak valid atau alat tidak terdaftar
+    C-->>S: redirect()->route(petugas.scan) + pesan galat
+    S-->>P: Tampilkan pesan galat
+  else Alat terdaftar
+    C->>C: kodeTerenkripsi() = Crypt::encryptString(id alat)
+    C-->>-S: redirect()->route(petugas.cek, token)
+    S->>+C: cekAlat(token)
+    C->>C: Crypt::decryptString(token)
+    C->>+AL: with(kategoriAlat, formAlat.templateForm)->where(id)->first()
+    AL-->>-C: alat / null
+    alt Token tidak valid, alat tidak ada, atau belum punya form
+      C-->>S: redirect()->route(petugas.scan) + pesan galat
+      S-->>P: Tampilkan pesan galat
+    else Alat ditemukan dan punya form
+      C-->>-S: redirect()->route(petugas.form, token form)
+      S->>+C: tampilForm(token form)
+      C->>C: Crypt::decryptString(token form)
+      C->>+FA: find(id), masihTerpasang(), load(alat, templateForm.tugas)
+      FA-->>-C: formAlat
+      C-->>-S: view('petugas.form-pengecekan')
+      S-->>P: Tampilkan nama alat, gambar panduan, poin uji
+      P->>S: Jawab setiap poin, isi catatan, klik Simpan
+      S->>+C: simpanForm(Request, token form)
+      C->>C: Validasi: semua poin terjawab, catatan wajib bila ada poin Tidak
+      alt Validasi gagal
+        C-->>S: back()->withErrors(pesan galat)
+        S-->>P: Tampilkan pesan galat di form
+      else Validasi lolos
+        C->>+RP: where(form, petugas, bukan tertunda, dicek_pada >= 15 detik)->exists()
+        RP-->>-C: true / false
+        alt Sudah disimpan dalam 15 detik terakhir
+          C-->>S: redirect()->route(petugas.beranda) + pesan sudah tersimpan
+          S-->>P: Tampilkan Beranda
+        else Belum disimpan
+          C->>C: statusHasil = kurang_bagus bila ada poin Tidak, selain itu bagus
+          C->>C: DB::transaction()
+          C->>+RP: where(id_form_alat, tertunda)->latest(id)->first()
+          RP-->>-C: riwayat / null
+          C->>+RP: update(data) / create(id_form_alat, id_pengguna, catatan, status, dicek_pada)
+          deactivate RP
+          C->>+AL: update(status = bagus / perlu_perbaikan)
+          deactivate AL
+          C->>C: Arsipkan hasil pemeriksaan (UC-09, lihat SD-09)
+          C-->>-S: redirect()->route(petugas.beranda) + pesan sukses
+          S-->>-P: Tampilkan Beranda dan pesan sukses
+        end
+      end
     end
   end
 ```
 
-SD-08 menggambarkan alur utama petugas. Setelah halaman Scan membaca QR, PetugasController memvalidasi format kode, memastikan alat terdaftar, lalu mengenkripsi ID alat menjadi token pada URL sehingga ID asli tidak tampil. Token didekripsi untuk mencari alat beserta form terpasangnya; bila token tidak valid, alat tidak ditemukan, atau alat belum memiliki form, petugas dikembalikan ke Scan dengan pesan. Bila ada, form alat dibuka dengan ID form yang juga berupa token terenkripsi. Saat Simpan, controller memvalidasi seluruh poin, menentukan status hasil, lalu dalam satu transaksi memperbarui atau membuat riwayat dan memperbarui status alat. Setelah transaksi selesai, UC-09 dijalankan dan petugas diarahkan kembali dengan pesan sukses.
+SD-08 menggambarkan alur utama petugas. Setelah halaman Scan membaca QR, PetugasController::prosesScan memvalidasi format kode dan memastikan alat terdaftar, lalu mengenkripsi ID alat menjadi token pada URL sehingga ID asli tidak tampil. cekAlat mendekripsi token untuk mencari alat beserta form terpasangnya. Token tidak valid, alat tidak ditemukan, atau alat belum memiliki form mengembalikan petugas ke Scan dengan pesan. Bila ada, form dibuka dengan ID form yang juga berupa token terenkripsi. Saat Simpan, simpanForm memvalidasi seluruh poin dan catatan wajib bila ada poin Tidak, lalu memeriksa apakah form yang sama sudah disimpan oleh petugas yang sama dalam 15 detik terakhir. Bila belum, controller menentukan status hasil, lalu dalam satu transaksi memperbarui riwayat tertunda (atau membuat baru) dan memperbarui status alat. Setelah itu UC-09 dijalankan (SD-09) dan petugas diarahkan ke Beranda dengan pesan sukses.
+
+Partisipan SD-08 diambil dari file berikut (path dan nomor baris dihitung dari akar proyek).
+
+| Partisipan | Jenis | Sumber (file:baris) |
+| --- | --- | --- |
+| Petugas | Aktor | Peran petugas pada rute `peran:petugas` (`routes/web.php:23`) |
+| scan.blade.php / form-pengecekan.blade.php | Boundary (tampilan) | `resources/views/petugas/scan.blade.php:79` (form ke `petugas.scan.proses`) dan `resources/views/petugas/form-pengecekan.blade.php:59` (form ke `petugas.simpan`) |
+| PetugasController | Control (proses) | `app/Http/Controllers/PetugasController.php:19`: `scan()` baris 45, `prosesScan()` baris 346, `cekAlat()` baris 51, `tampilForm()` baris 90, `simpanForm()` baris 121; rute `routes/web.php:26-29` |
+| alat | Entity (tabel) | Model `app/Models/Alat.php:15`, `kodeTerenkripsi()` baris 70 |
+| form_alat | Entity (tabel) | Model `app/Models/FormAlat.php:17`, `masihTerpasang()` baris 60 |
+| riwayat_pengecekan | Entity (tabel) | Model `app/Models/RiwayatPengecekan.php:14` |
+
+Pesan pada diagram diambil dari `PetugasController.php`: validasi format kode baris 350, `Alat::find()` baris 355, `Crypt::decryptString()` baris 54, `Alat::with()` baris 60, validasi jawaban dan catatan baris 140-149, pemeriksaan 15 detik baris 174, transaksi simpan baris 193-223.
 
 [Gambar 4.24 Sequence Diagram Mengarsipkan Hasil Pemeriksaan (PDF & Google Drive) — sisipkan diagram]
 
 ```mermaid
 sequenceDiagram
-  participant C as PetugasController (simpanForm)
-  participant ST as Storage (disk public)
-  participant PDF as Pdf (DomPDF)
-  participant G as GoogleDriveService
-  participant GD as Google Drive
-  participant LOG as Log
-  C->>ST: cek file gambar panduan (path_gambar)
-  ST-->>C: pathGambarLokal / null
-  C->>PDF: Pdf::loadView(petugas.pdf-hasil-pengecekan, data)->setPaper(a4)
-  PDF-->>C: output() konten PDF
-  C->>C: nama file = Y-m-d_H-i_{id_alat}_{kode}.pdf
-  C->>ST: put(laporan-pdf/{nama file}, konten)
-  C->>G: uploadPdf(namaFile, kontenPdf)
-  G->>GD: files.create (folder tujuan, multipart)
-  alt unggah berhasil
+  title sd Mengarsipkan Hasil Pemeriksaan (PDF & Google Drive)
+  participant C as «control»<br/>PetugasController<br/>(simpanForm)
+  participant ST as «entity»<br/>storage/app/public<br/>(template-form, laporan-pdf)
+  participant PDF as «control»<br/>Pdf (DomPDF)<br/>pdf-hasil-pengecekan.blade.php
+  participant G as «control»<br/>GoogleDriveService
+  actor GD as Google Drive
+  participant LG as «entity»<br/>storage/logs/<br/>laravel.log
+
+  C->>C: Dipicu UC-08 setelah transaksi simpan selesai
+  C->>+ST: exists(path_gambar)
+  ST-->>-C: pathGambarLokal / null
+  C->>+PDF: Pdf::loadView(petugas.pdf-hasil-pengecekan, data)->setPaper(a4)
+  PDF-->>-C: output() konten PDF
+  C->>C: namaFile = Y-m-d_H-i_{id_alat}_{kode}.pdf
+  C->>+ST: put(laporan-pdf/{namaFile}, kontenPdf)
+  deactivate ST
+  C->>+G: uploadPdf(namaFile, kontenPdf)
+  G->>+GD: files->create(namaFile, folder tujuan, PDF)
+  alt Unggah berhasil
     GD-->>G: id, webViewLink
     G-->>C: tautan file
-  else Throwable
-    GD--x G: galat
-    C->>LOG: error("Gagal upload PDF ke Google Drive")
+  else Throwable (kredensial atau koneksi gagal)
+    GD--xG: galat
+    G--xC: Throwable
+    C->>+LG: Log::error(Gagal upload PDF ke Google Drive)
+    deactivate LG
   end
+  deactivate GD
+  deactivate G
 ```
 
-SD-09 menggambarkan pengarsipan hasil pemeriksaan. PetugasController::simpanForm memeriksa gambar panduan, membuat PDF A4 melalui DomPDF, menyimpan salinan ke folder laporan-pdf, lalu mengunggahnya melalui GoogleDriveService ke Google Drive. Bila unggahan berhasil, tautan file diterima; bila gagal, galat dicatat ke log tanpa membatalkan data pemeriksaan.
+SD-09 menggambarkan pengarsipan hasil pemeriksaan yang dipicu UC-08. PetugasController::simpanForm memeriksa gambar panduan, membuat PDF A4 melalui DomPDF, menyimpan salinan ke folder laporan-pdf, lalu mengunggahnya melalui GoogleDriveService ke Google Drive. Bila unggahan berhasil, tautan file diterima. Bila gagal, galat dicatat ke log tanpa membatalkan data pemeriksaan.
+
+Partisipan SD-09 diambil dari file berikut (path dan nomor baris dihitung dari akar proyek).
+
+| Partisipan | Jenis | Sumber (file:baris) |
+| --- | --- | --- |
+| PetugasController (simpanForm) | Control (proses) | `app/Http/Controllers/PetugasController.php:121`; bagian pengarsipan baris 236-266 |
+| storage/app/public (template-form, laporan-pdf) | Entity (penyimpanan berkas) | `Storage::disk('public')` `app/Http/Controllers/PetugasController.php:232`, simpan PDF `app/Http/Controllers/PetugasController.php:252` |
+| Pdf (DomPDF) / pdf-hasil-pengecekan.blade.php | Control (pembuat PDF) | `app/Http/Controllers/PetugasController.php:236`, view `resources/views/petugas/pdf-hasil-pengecekan.blade.php` |
+| GoogleDriveService | Control (layanan) | `app/Services/GoogleDriveService.php:9`: `uploadPdf()` baris 11, pembuatan file `app/Services/GoogleDriveService.php:25` |
+| Google Drive | Aktor (sistem eksternal) | Google Drive API melalui kredensial `GOOGLE_DRIVE_*` pada `.env`, dipakai pada `app/Services/GoogleDriveService.php:14` |
+| storage/logs/laravel.log | Entity (berkas log) | `Log::error()` `app/Http/Controllers/PetugasController.php:260`, channel bawaan `config/logging.php:21` |
 
 [Gambar 4.25 Sequence Diagram Melihat Riwayat Pemeriksaan Pribadi — sisipkan diagram]
 
 ```mermaid
 sequenceDiagram
+  title sd Melihat Riwayat Pemeriksaan Pribadi
   actor P as Petugas
-  participant V as Halaman Beranda (Blade)
-  participant C as PetugasController
-  participant R as RiwayatPengecekan (Model)
-  participant DB as Database
-  P->>V: buka Beranda (filter bawaan hari_ini)
-  V->>C: GET /petugas/beranda (filter)
-  C->>R: with(formAlat.alat, formAlat.templateForm, pengguna)
-  C->>R: where(id_pengguna = Auth::id(), status bukan tertunda)
-  alt filter hari ini
-    C->>R: whereDate(dicek_pada, hari ini)
-  else filter 30 hari terakhir
-    C->>R: where(dicek_pada >= 30 hari terakhir)
+  participant V as «boundary»<br/>beranda.blade.php
+  participant C as «control»<br/>PetugasController
+  participant RP as «entity»<br/>riwayat_pengecekan
+
+  P->>+V: Buka Beranda (filter bawaan hari_ini)
+  V->>+C: beranda(Request)
+  alt Filter Hari Ini
+    C->>+RP: with(formAlat.alat, formAlat.templateForm, pengguna) ->where(id_pengguna = Auth::id(), status != tertunda) ->whereDate(dicek_pada, today())->latest()->get()
+    RP-->>-C: riwayatPengecekan
+  else Filter 30 Hari Terakhir
+    C->>+RP: with(formAlat.alat, formAlat.templateForm, pengguna) ->where(id_pengguna = Auth::id(), status != tertunda) ->where(dicek_pada >= 30 hari)->latest()->paginate(10)
+    RP-->>-C: riwayatPengecekan
   end
-  R->>DB: SELECT riwayat_pengecekan ORDER BY dicek_pada DESC, id DESC
-  DB-->>R: data
-  R-->>C: riwayatPengecekan
-  C-->>V: view petugas.beranda
-  V-->>P: kartu riwayat (detail catatan bisa dibuka)
+  C-->>-V: view('petugas.beranda')
+  V-->>-P: Tampilkan kartu riwayat (detail catatan dapat dibuka)
 ```
 
-SD-10 menggambarkan petugas membuka Beranda. PetugasController mengambil riwayat milik pengguna yang login dengan status selain tertunda, menerapkan batas tanggal (hari ini untuk filter Hari Ini, atau 30 hari ke belakang untuk filter 30 Hari Terakhir), mengurutkan dari yang terbaru, lalu menampilkan kartu riwayat.
+SD-10 menggambarkan petugas membuka Beranda. PetugasController::beranda mengambil riwayat milik pengguna yang login dengan status selain tertunda, menerapkan batas tanggal (hari ini untuk filter Hari Ini, atau 30 hari ke belakang untuk filter 30 Hari Terakhir), mengurutkan dari yang terbaru, lalu menampilkan kartu riwayat.
+
+Partisipan SD-10 diambil dari file berikut (path dan nomor baris dihitung dari akar proyek).
+
+| Partisipan | Jenis | Sumber (file:baris) |
+| --- | --- | --- |
+| Petugas | Aktor | Peran petugas pada rute `peran:petugas` (`routes/web.php:23`) |
+| beranda.blade.php | Boundary (tampilan) | `resources/views/petugas/beranda.blade.php:1` |
+| PetugasController | Control (proses) | `app/Http/Controllers/PetugasController.php:19`: `beranda()` baris 21; rute `routes/web.php:24` |
+| riwayat_pengecekan | Entity (tabel) | Model `app/Models/RiwayatPengecekan.php:14` |
 
 [Gambar 4.26 Sequence Diagram Melihat Riwayat Pengecekan — sisipkan diagram]
 
 ```mermaid
 sequenceDiagram
+  title sd Melihat Riwayat Pengecekan
   actor A as Admin
-  participant V as Halaman Riwayat (Blade)
-  participant C as RiwayatPengecekanController
-  participant R as RiwayatPengecekan (Model)
-  participant K as KategoriAlat (Model)
-  participant DB as Database
-  A->>V: buka menu Riwayat, ketik kata kunci / pilih filter
-  V->>C: GET /admin/riwayat (cari, kategori, status)
-  C->>R: with(formAlat.alat, formAlat.templateForm)
-  C->>R: filter cari (pengguna, form, alat), kategori, status
-  R->>DB: SELECT riwayat_pengecekan ORDER BY dicek_pada DESC, id DESC (paginate 25)
-  DB-->>R: data
-  C->>K: orderBy(id)->pluck(nama, id)
-  K->>DB: SELECT kategori_alat
-  DB-->>K: daftar kategori
-  C-->>V: view admin.riwayat.index
-  V-->>A: tabel riwayat
-  A->>V: klik baris
-  V-->>A: modal detail (kode(), alat, form, petugas, waktu, status, catatan; data yang sudah dihapus tampil "-")
+  participant V as «boundary»<br/>admin/riwayat/index.blade.php
+  participant C as «control»<br/>RiwayatPengecekanController
+  participant RP as «entity»<br/>riwayat_pengecekan
+  participant K as «entity»<br/>kategori_alat
+
+  A->>+V: Buka menu Riwayat, ketik kata kunci / pilih filter
+  V->>+C: index(Request)
+  C->>+RP: with(formAlat.alat, formAlat.templateForm) ->filter(cari, kategori, status) ->orderByDesc(dicek_pada)->paginate(25)
+  RP-->>-C: daftarRiwayat
+  C->>+K: orderBy(id)->pluck(nama, id)
+  K-->>-C: daftarKategori
+  C-->>-V: view('admin.riwayat.index')
+  V-->>A: Tampilkan tabel riwayat
+  A->>V: Klik baris riwayat
+  V-->>-A: Tampilkan modal detail (data terhapus tampil '-')
 ```
 
-SD-11 menggambarkan admin membuka menu Riwayat. RiwayatPengecekanController menerapkan pencarian serta filter kategori dan status pada model RiwayatPengecekan dengan pagination 25 baris, mengambil daftar kategori untuk filter, lalu menampilkan tabel; detail riwayat dibuka melalui modal. Bila alat, form, atau petugas terkait sudah dihapus, relasinya bernilai kosong (nullOnDelete) sehingga halaman menampilkan tanda "-" pada kolom tersebut tanpa mengubah alur.
+SD-11 menggambarkan admin membuka menu Riwayat. RiwayatPengecekanController menerapkan pencarian serta filter kategori dan status pada tabel riwayat_pengecekan dengan pagination 25 baris, mengambil daftar kategori untuk filter, lalu menampilkan tabel. Detail riwayat dibuka melalui modal. Bila alat, form, atau petugas terkait sudah dihapus, relasinya bernilai kosong (nullOnDelete) sehingga halaman menampilkan tanda "-" pada kolom tersebut tanpa mengubah alur.
+
+Partisipan SD-11 diambil dari file berikut (path dan nomor baris dihitung dari akar proyek).
+
+| Partisipan | Jenis | Sumber (file:baris) |
+| --- | --- | --- |
+| Admin | Aktor | Peran admin pada rute `peran:admin` (`routes/web.php:33`) |
+| admin/riwayat/index.blade.php | Boundary (tampilan) | `resources/views/admin/riwayat/index.blade.php:2` |
+| RiwayatPengecekanController | Control (proses) | `app/Http/Controllers/Admin/RiwayatPengecekanController.php:11`: `index()` baris 13; rute `routes/web.php:60`; paginasi 25 dari `app/Http/Controllers/Controller.php:10` |
+| riwayat_pengecekan | Entity (tabel) | Model `app/Models/RiwayatPengecekan.php:14`, `kode()` baris 36 |
+| kategori_alat | Entity (tabel) | Model `app/Models/KategoriAlat.php:12` |
 
 [Gambar 4.27 Sequence Diagram Melihat Dasbor — sisipkan diagram]
 
 ```mermaid
 sequenceDiagram
+  title sd Melihat Dasbor
   actor A as Admin
-  participant V as Halaman Dasbor (Blade)
-  participant C as DasborController
-  participant AL as Alat (Model)
-  participant R as RiwayatPengecekan (Model)
-  participant P as Pengguna (Model)
-  participant DB as Database
-  A->>V: buka Dasbor (periode 7 / 30 hari)
-  V->>C: GET /admin/dasbor (periode)
-  C->>AL: statusAlat() groupBy status
-  AL->>DB: SELECT status, count(*) FROM alat
-  DB-->>C: jumlah per status
-  C->>R: formHariIni() tertunda, bagus, kurang_bagus
-  R->>DB: SELECT riwayat_pengecekan
-  DB-->>C: jumlah per status
-  C->>R: formPerHari(periode) bagus + kurang_bagus per tanggal
-  R->>DB: SELECT dicek_pada
-  DB-->>C: jumlah per tanggal
-  C->>P: penggunaAktif() where aktif, limit 5
-  P->>DB: SELECT pengguna
-  DB-->>C: 5 pengguna aktif
-  C-->>V: view admin.dasbor
-  V-->>A: donat, grafik garis, daftar pengguna
+  participant V as «boundary»<br/>admin/dasbor.blade.php
+  participant C as «control»<br/>DasborController
+  participant AL as «entity»<br/>alat
+  participant RP as «entity»<br/>riwayat_pengecekan
+  participant PG as «entity»<br/>pengguna
+
+  A->>+V: Buka Dasbor (periode bawaan 7 hari)
+  V->>+C: __invoke(Request)
+  C->>+AL: statusAlat(): selectRaw(status, count(*)) ->groupBy(status)
+  AL-->>-C: jumlah per status
+  C->>+RP: formHariIni(): jumlah tertunda, bagus, kurang_bagus
+  RP-->>-C: jumlah per status
+  C->>+RP: formPerHari(7): bagus + kurang_bagus per tanggal
+  RP-->>-C: jumlah per tanggal
+  C->>+PG: penggunaAktif(): where(aktif)->limit(5)
+  PG-->>-C: 5 pengguna aktif
+  C-->>-V: view('admin.dasbor')
+  V-->>A: Tampilkan donat status alat, donat progres, grafik garis, daftar pengguna aktif
+  opt Admin memilih periode 30 hari
+    A->>V: Pilih periode 30 hari
+    V->>+C: __invoke(Request) dengan periode = 30
+    C->>+RP: formPerHari(30): bagus + kurang_bagus per tanggal
+    RP-->>-C: jumlah per tanggal
+    C-->>-V: view('admin.dasbor')
+    V-->>-A: Tampilkan grafik garis 30 hari
+  end
 ```
 
-SD-12 menggambarkan DasborController menghitung jumlah alat per status, progres form hari ini (tertunda, bagus, kurang_bagus), jumlah form terisi per hari selama periode 7 atau 30 hari, dan lima pengguna aktif, lalu menampilkan donat, grafik garis, dan daftar pengguna.
+SD-12 menggambarkan DasborController menghitung jumlah alat per status, progres form hari ini (tertunda, bagus, kurang_bagus), jumlah form terisi per hari selama periode 7 atau 30 hari, dan lima pengguna aktif, lalu menampilkan donat, grafik garis, dan daftar pengguna aktif. Bila admin memilih periode 30 hari, controller menghitung ulang jumlah form terisi per hari untuk 30 hari dan menampilkan grafik garis yang baru.
+
+Partisipan SD-12 diambil dari file berikut (path dan nomor baris dihitung dari akar proyek).
+
+| Partisipan | Jenis | Sumber (file:baris) |
+| --- | --- | --- |
+| Admin | Aktor | Peran admin pada rute `peran:admin` (`routes/web.php:33`) |
+| admin/dasbor.blade.php | Boundary (tampilan) | `resources/views/admin/dasbor.blade.php:1` |
+| DasborController | Control (proses) | `app/Http/Controllers/Admin/DasborController.php:14`: `__invoke()` baris 16, `statusAlat()` baris 38, `formHariIni()` baris 59, `formPerHari()` baris 91, `penggunaAktif()` baris 136; rute `routes/web.php:34` |
+| alat | Entity (tabel) | Model `app/Models/Alat.php:15` |
+| riwayat_pengecekan | Entity (tabel) | Model `app/Models/RiwayatPengecekan.php:14` |
+| pengguna | Entity (tabel) | Model `app/Models/Pengguna.php:15` |
 
 ## 4.6 Class Diagram
 
@@ -1713,7 +2015,7 @@ Kebutuhan keamanan KNF-03, KNF-04, KNF-05, dan KNF-06 bagian (c) belum digambar 
 | --- | --- | --- | --- | --- |
 | KF-01 Login & Logout | UC-01 | AD-01 (Gambar 4.4) | SD-01 (Gambar 4.16) | LoginController, Pengguna |
 | KF-02 Mengelola Pengguna | UC-02 | AD-02 (Gambar 4.5) | SD-02 (Gambar 4.17) | PenggunaController, StorePenggunaRequest, UpdatePenggunaRequest, Pengguna |
-| KF-03 Mengelola Kategori Alat | UC-03 | AD-03 (Gambar 4.6) | SD-03 (Gambar 4.18) | KategoriAlatController, Store/Update/DestroyKategoriAlatRequest, KategoriAlat, Alat, TemplateForm |
+| KF-03 Mengelola Kategori Alat | UC-03 | AD-03 (Gambar 4.6) | SD-03 (Gambar 4.18) | AlatController, KategoriAlatController, Store/Update/DestroyKategoriAlatRequest, KategoriAlat, Alat, TemplateForm |
 | KF-04 Mengelola Alat & Mengunduh QR | UC-04 | AD-04 (Gambar 4.7) | SD-04 (Gambar 4.19) | AlatController, StoreAlatRequest, UpdateAlatRequest, Alat, KategoriAlat, FormAlat, komponen qr-code |
 | KF-05 Mengelola Template Form & Poin Uji | UC-05 | AD-05 (Gambar 4.8) | SD-05 (Gambar 4.20) | TemplateFormController, TugasController, Store/UpdateTemplateFormRequest, Store/UpdateTugasRequest, TemplateForm, Tugas, KategoriAlat, FormAlat |
 | KF-06 Memasang Form ke Alat | UC-06 | AD-06 (Gambar 4.9) | SD-06 (Gambar 4.21) | FormAlatController, StoreFormAlatRequest, FormAlat, Alat, TemplateForm |
