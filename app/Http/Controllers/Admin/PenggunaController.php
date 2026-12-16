@@ -24,7 +24,7 @@ class PenggunaController extends Controller
                         ->orWhere('id', 'like', "%{$kataKunci}%");
                 });
             })
-            ->orderBy('nama')
+            ->orderBy('id')
             ->paginate(self::JUMLAH_PER_HALAMAN, pageName: 'halaman')
             ->withQueryString();
 

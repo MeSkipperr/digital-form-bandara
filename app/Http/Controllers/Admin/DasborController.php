@@ -137,7 +137,7 @@ class DasborController extends Controller
     {
         return Pengguna::query()
             ->where('aktif', true)
-            ->orderBy('nama')
+            ->orderBy('id')
             ->limit(5)
             ->get();
     }
