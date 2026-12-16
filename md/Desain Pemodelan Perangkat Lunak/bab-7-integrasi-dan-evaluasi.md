@@ -9,9 +9,12 @@ Hasil analisis kebutuhan dan pemodelan pada BAB II dan BAB IV menjadi dasar impl
 | Rancangan | Implementasi |
 | --- | --- |
 | ERD dan rancangan basis data | database/migrations/* |
-| Class Diagram entitas (Gambar 4.28) | app/Models/* |
-| Class Diagram kontrol dan layanan (Gambar 4.29) | app/Http/Controllers/*, app/Console/Commands/GenerateRiwayatPengecekanHarian.php, app/Services/GoogleDriveService.php |
-| Class Diagram validasi (Gambar 4.30) | app/Http/Requests/* |
+| Class Diagram model data (Gambar 4.28) | app/Models/* |
+| Class Diagram akses dan pengguna (Gambar 4.29) | app/Http/Controllers/Auth/LoginController.php, app/Http/Controllers/Admin/PenggunaController.php, Store/UpdatePenggunaRequest |
+| Class Diagram kategori, alat, dan pemasangan form (Gambar 4.30) | app/Http/Controllers/Admin/KategoriAlatController.php, AlatController.php, FormAlatController.php, dan FormRequest terkait pada app/Http/Requests/* |
+| Class Diagram template form dan poin uji (Gambar 4.31) | app/Http/Controllers/Admin/TemplateFormController.php, TugasController.php, dan FormRequest terkait pada app/Http/Requests/* |
+| Class Diagram pemeriksaan dan pengarsipan (Gambar 4.32) | app/Http/Controllers/PetugasController.php, app/Console/Commands/GenerateRiwayatPengecekanHarian.php, app/Services/GoogleDriveService.php |
+| Class Diagram riwayat dan dasbor (Gambar 4.33) | app/Http/Controllers/Admin/RiwayatPengecekanController.php, DasborController.php, dan PetugasController::beranda |
 | Activity dan Sequence Diagram | Method pada app/Http/Controllers/* dan GenerateRiwayatPengecekanHarian::handle |
 | Navigasi dan rancangan halaman | routes/web.php, resources/views/admin/*, resources/views/petugas/* |
 

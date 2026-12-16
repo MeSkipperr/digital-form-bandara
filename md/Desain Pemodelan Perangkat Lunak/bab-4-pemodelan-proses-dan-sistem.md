@@ -1727,12 +1727,29 @@ Partisipan SD-12 diambil dari file berikut (path dan nomor baris dihitung dari a
 
 ## 4.6 Class Diagram
 
-Class diagram disusun dari kode pada folder app/ dalam tiga gambar agar mudah dibaca: Gambar 4.28 memuat class entitas (model), Gambar 4.29 memuat class kontrol, penjadwal, dan layanan, dan Gambar 4.30 memuat class validasi (FormRequest). Atribut class entitas memakai nama kolom tabel (termasuk kolom FK seperti id_kategori_alat) sehingga sama dengan ERD pada BAB V.
+Class diagram menggambarkan struktur class sistem dan hubungan antarclass yang mewujudkan seluruh use case pada subbab 4.2. Diagram digambar dalam enam gambar, yaitu satu gambar model data dan lima gambar modul fungsional, sesuai rantai KF, use case, activity diagram, dan sequence diagram pada bab ini.
 
-[Gambar 4.28 Class Diagram Entitas (Model) — sisipkan diagram]
+- Gambar 4.28 Model Data: seluruh class entitas dan hubungannya (semua KF).
+- Gambar 4.29 Akses dan Pengguna: KF-01 dan KF-02.
+- Gambar 4.30 Kategori, Alat, dan Pemasangan Form: KF-03, KF-04, dan KF-06.
+- Gambar 4.31 Template Form dan Poin Uji: KF-05.
+- Gambar 4.32 Pemeriksaan dan Pengarsipan: KF-07, KF-08, dan KF-09.
+- Gambar 4.33 Riwayat dan Dasbor: KF-10, KF-11, dan KF-12.
+
+Class tidak dibuat hanya berdasarkan tabel basis data. Partisipan «entity» berupa tabel pada sequence diagram menjadi class entitas sesuai Tabel 5.2 pada BAB V, sedangkan partisipan «control» menjadi class controller, penjadwal, layanan, dan validasi. Partisipan «boundary» (view Blade), berkas penyimpanan, dan berkas log bukan class aplikasi sehingga tidak digambar. Class entitas ditulis lengkap hanya pada Gambar 4.28, dengan atribut sama dengan kolom ERD pada BAB V (termasuk kolom FK seperti id_kategori_alat). Pada gambar modul, class entitas ditulis ringkas dengan stereotype «Model» dan hanya memuat method yang dipanggil pada sequence diagram modul tersebut. Dengan demikian satu class dapat tampil di beberapa gambar, misalnya Alat dan FormAlat, dan PetugasController tampil pada Gambar 4.32 dan 4.33 karena method beranda() melayani KF-10 sedangkan method lainnya melayani KF-07 sampai KF-09. Nama method sama dengan nama method pada sequence diagram dan kode di folder app/, dan Tabel 4.15 menunjukkan gambar yang memuat class setiap KF.
+
+### 4.6.1 Model Data
+
+[Gambar 4.28 Class Diagram Model Data — sisipkan diagram]
 
 ```mermaid
 classDiagram
+  class Model {
+    <<Eloquent>>
+  }
+  class Authenticatable {
+    <<Laravel>>
+  }
   class Pengguna {
     +string id
     +string nama
@@ -1740,7 +1757,8 @@ classDiagram
     -string kata_sandi_hash
     +bool aktif
     +datetime dibuat_pada
-    +hashKataSandi(kataSandi) string
+    +array DAFTAR_PERAN$
+    +hashKataSandi(kataSandi) string$
     +cocokKataSandi(kataSandi) bool
     +inisial() string
     +warnaAvatar() string
@@ -1761,6 +1779,8 @@ classDiagram
     +string deskripsi
     +string lokasi
     +datetime dibuat_pada
+    +array DAFTAR_STATUS$
+    +kodeTerenkripsi() string
     +kategoriAlat() BelongsTo
     +formAlat() HasMany
     +riwayatPengecekan() HasManyThrough
@@ -1785,9 +1805,11 @@ classDiagram
     +int id
     +string id_alat
     +int id_template_form
+    +kodeTerenkripsi() string
     +alat() BelongsTo
     +templateForm() BelongsTo
     +riwayatPengecekan() HasMany
+    +terpasang() Builder
     +masihTerpasang() bool
     +punyaRiwayatTercatat() bool
     +lepasDariAlat() void
@@ -1801,23 +1823,32 @@ classDiagram
     +string catatan
     +string status
     +datetime dicek_pada
+    +array DAFTAR_STATUS$
     +kode() string
+    +tercatat() Builder
     +formAlat() BelongsTo
     +pengguna() BelongsTo
   }
 
-  KategoriAlat "1" --> "0..*" Alat : mengelompokkan
-  KategoriAlat "1" --> "0..*" TemplateForm : mengelompokkan
+  Model <|-- Authenticatable
+  Authenticatable <|-- Pengguna
+  Model <|-- KategoriAlat
+  Model <|-- Alat
+  Model <|-- TemplateForm
+  Model <|-- Tugas
+  Model <|-- FormAlat
+  Model <|-- RiwayatPengecekan
+
+  KategoriAlat "1" -- "0..*" Alat : mengelompokkan
+  KategoriAlat "1" -- "0..*" TemplateForm : mengelompokkan
   TemplateForm "1" *-- "0..*" Tugas : berisi
-  Alat "0..1" --> "0..*" FormAlat : dipasangi
-  TemplateForm "0..1" --> "0..*" FormAlat : dipakai
-  FormAlat "0..1" --> "0..*" RiwayatPengecekan : menghasilkan
-  Pengguna "0..1" --> "0..*" RiwayatPengecekan : mengisi
+  Alat "0..1" -- "0..*" FormAlat : dipasangi
+  TemplateForm "0..1" -- "0..*" FormAlat : dipakai
+  FormAlat "0..1" -- "0..*" RiwayatPengecekan : menghasilkan
+  Pengguna "0..1" -- "0..*" RiwayatPengecekan : mengisi
 ```
 
-Semua entitas adalah model Eloquent; Pengguna merupakan turunan Authenticatable agar dapat dipakai untuk login. FormAlat adalah kelas asosiasi antara Alat dan TemplateForm (banyak-ke-banyak) sekaligus induk daftar pemeriksaan harian (RiwayatPengecekan); pasangan (id_alat, id_template_form) bersifat unik. Multiplicity 0..1 pada sisi induk Alat, TemplateForm, FormAlat, dan Pengguna mengikuti FK yang boleh kosong (nullOnDelete), sehingga riwayat tetap ada walau alat, form, atau pengguna dihapus; hal ini sama dengan notasi |o--o{ pada ERD. Tugas merupakan komposisi dari TemplateForm karena kolom id_template_form tidak boleh kosong. Relasi riwayat dari Alat bersifat turunan melalui FormAlat (HasManyThrough) sehingga tidak digambar sebagai asosiasi tersendiri. Peran Admin dan Petugas tidak dibuat sebagai subclass; cukup atribut peran pada Pengguna.
-
-Konstanta dan scope pada class entitas dijelaskan pada Tabel 4.14.
+Gambar 4.28 menunjukkan model data sistem, yaitu tujuh class entitas beserta atribut, method, dan hubungannya. Class ini berpadanan satu-satu dengan tabel pada ERD (Tabel 5.2) dan dipakai oleh seluruh kebutuhan fungsional (KF-01 sampai KF-12). Semua class adalah turunan Model Eloquent, dan Pengguna diturunkan melalui Authenticatable agar dapat dipakai untuk KF-01 Login & Logout. Multiplicity mengikuti ERD: 0..1 pada sisi Alat, TemplateForm, FormAlat, dan Pengguna menunjukkan FK yang boleh kosong sehingga riwayat tetap tersimpan (KNF-08), dan Tugas adalah komposisi dari TemplateForm. Peran admin dan petugas cukup berupa atribut peran pada Pengguna, bukan subclass. Konstanta dan scope dijelaskan pada Tabel 4.14, dan tanda $ menandai anggota static.
 
 **Tabel 4.14 Konstanta dan Scope pada Class Entitas**
 
@@ -1828,7 +1859,9 @@ Konstanta dan scope pada class entitas dijelaskan pada Tabel 4.14.
 | RiwayatPengecekan | DAFTAR_STATUS (bagus, kurang_bagus, tertunda, terlewati); scope tercatat | Status riwayat; tercatat berarti status selain tertunda |
 | FormAlat | scope terpasang | Baris yang id_alat dan id_template_form-nya belum kosong |
 
-[Gambar 4.29 Class Diagram Kontrol, Penjadwal, dan Layanan — sisipkan diagram]
+### 4.6.2 Akses dan Pengguna (KF-01, KF-02)
+
+[Gambar 4.29 Class Diagram Akses dan Pengguna — sisipkan diagram]
 
 ```mermaid
 classDiagram
@@ -1846,10 +1879,46 @@ classDiagram
     +store(request) RedirectResponse
     +update(request, pengguna) RedirectResponse
   }
+  class FormRequest {
+    <<Laravel>>
+    +rules() array
+    +messages() array
+  }
+  class StorePenggunaRequest
+  class UpdatePenggunaRequest
+  class Pengguna {
+    <<Model>>
+    +hashKataSandi(kataSandi) string$
+    +cocokKataSandi(kataSandi) bool
+  }
+
+  Controller <|-- LoginController
+  Controller <|-- PenggunaController
+  FormRequest <|-- StorePenggunaRequest
+  StorePenggunaRequest <|-- UpdatePenggunaRequest
+
+  LoginController ..> Pengguna
+  PenggunaController ..> Pengguna
+  PenggunaController ..> StorePenggunaRequest
+  PenggunaController ..> UpdatePenggunaRequest
+```
+
+Gambar 4.29 menunjukkan class untuk akses sistem dan pengelolaan akun. Gambar ini berkaitan dengan KF-01 Login & Logout (LoginController) dan KF-02 Mengelola Pengguna (PenggunaController beserta class validasinya). Kedua controller turunan Controller dan memakai entitas Pengguna. Validasi akun dilakukan oleh StorePenggunaRequest dan UpdatePenggunaRequest, sedangkan validasi login ditulis langsung pada controller sehingga tidak memiliki class FormRequest.
+
+### 4.6.3 Kategori, Alat, dan Pemasangan Form (KF-03, KF-04, KF-06)
+
+[Gambar 4.30 Class Diagram Kategori, Alat, dan Pemasangan Form — sisipkan diagram]
+
+```mermaid
+classDiagram
+  class Controller {
+    <<abstract>>
+    #int JUMLAH_PER_HALAMAN
+  }
   class KategoriAlatController {
-    +store(request) JsonResponse
-    +update(request, kategoriAlat) JsonResponse
-    +destroy(request, kategoriAlat) JsonResponse
+    +store(request) JsonResponse | RedirectResponse
+    +update(request, kategoriAlat) JsonResponse | RedirectResponse
+    +destroy(request, kategoriAlat) JsonResponse | RedirectResponse
   }
   class AlatController {
     +index(request) View
@@ -1858,6 +1927,86 @@ classDiagram
     +update(request, alat) RedirectResponse
     +destroy(alat) RedirectResponse
     #daftarKategori() Collection
+  }
+  class FormAlatController {
+    +index(alat) View
+    +store(request, alat) RedirectResponse
+    +show(alat, formAlat) View
+    +destroy(alat, formAlat) RedirectResponse
+  }
+  class FormRequest {
+    <<Laravel>>
+    +rules() array
+    +messages() array
+  }
+  class StoreKategoriAlatRequest
+  class UpdateKategoriAlatRequest
+  class DestroyKategoriAlatRequest
+  class StoreAlatRequest
+  class UpdateAlatRequest
+  class StoreFormAlatRequest
+  class KategoriAlat {
+    <<Model>>
+    +masihDipakai() bool
+  }
+  class Alat {
+    <<Model>>
+  }
+  class TemplateForm {
+    <<Model>>
+  }
+  class FormAlat {
+    <<Model>>
+    +masihTerpasang() bool
+    +punyaRiwayatTercatat() bool
+    +lepasDariAlat() void
+    +lepasSebelumIndukDihapus() void
+  }
+
+  Controller <|-- KategoriAlatController
+  Controller <|-- AlatController
+  Controller <|-- FormAlatController
+  FormRequest <|-- StoreKategoriAlatRequest
+  FormRequest <|-- UpdateKategoriAlatRequest
+  FormRequest <|-- DestroyKategoriAlatRequest
+  FormRequest <|-- StoreAlatRequest
+  StoreAlatRequest <|-- UpdateAlatRequest
+  FormRequest <|-- StoreFormAlatRequest
+
+  KategoriAlat "1" -- "0..*" Alat : mengelompokkan
+  KategoriAlat "1" -- "0..*" TemplateForm : mengelompokkan
+  Alat "0..1" -- "0..*" FormAlat : dipasangi
+  TemplateForm "0..1" -- "0..*" FormAlat : dipakai
+
+  KategoriAlatController ..> KategoriAlat
+  KategoriAlatController ..> Alat
+  KategoriAlatController ..> TemplateForm
+  KategoriAlatController ..> StoreKategoriAlatRequest
+  KategoriAlatController ..> UpdateKategoriAlatRequest
+  KategoriAlatController ..> DestroyKategoriAlatRequest
+  DestroyKategoriAlatRequest ..> KategoriAlat : masihDipakai()
+  AlatController ..> Alat
+  AlatController ..> KategoriAlat
+  AlatController ..> FormAlat
+  AlatController ..> StoreAlatRequest
+  AlatController ..> UpdateAlatRequest
+  FormAlatController ..> Alat
+  FormAlatController ..> FormAlat
+  FormAlatController ..> TemplateForm
+  FormAlatController ..> StoreFormAlatRequest
+```
+
+Gambar 4.30 menunjukkan class untuk menyiapkan alat yang akan diperiksa. Gambar ini berkaitan dengan KF-03 Mengelola Kategori Alat (KategoriAlatController), KF-04 Mengelola Alat & Mengunduh QR (AlatController), dan KF-06 Memasang Form ke Alat (FormAlatController), masing-masing dengan class validasinya. Setiap controller bergantung pada entitas yang dikelolanya, yaitu KategoriAlat, Alat, TemplateForm, dan FormAlat. Kode QR dibuat oleh komponen Blade qr-code sehingga bukan class pada folder app/.
+
+### 4.6.4 Template Form dan Poin Uji (KF-05)
+
+[Gambar 4.31 Class Diagram Template Form dan Poin Uji — sisipkan diagram]
+
+```mermaid
+classDiagram
+  class Controller {
+    <<abstract>>
+    #int JUMLAH_PER_HALAMAN
   }
   class TemplateFormController {
     +index(request) View
@@ -1872,11 +2021,63 @@ classDiagram
     +update(request, templateForm, tugas) RedirectResponse
     +destroy(templateForm, tugas) RedirectResponse
   }
-  class FormAlatController {
-    +index(alat) View
-    +store(request, alat) RedirectResponse
-    +show(alat, formAlat) View
-    +destroy(alat, formAlat) RedirectResponse
+  class FormRequest {
+    <<Laravel>>
+    +rules() array
+    +messages() array
+  }
+  class StoreTemplateFormRequest
+  class UpdateTemplateFormRequest
+  class StoreTugasRequest
+  class UpdateTugasRequest
+  class TemplateForm {
+    <<Model>>
+    +tugas() HasMany
+  }
+  class Tugas {
+    <<Model>>
+  }
+  class KategoriAlat {
+    <<Model>>
+  }
+  class FormAlat {
+    <<Model>>
+    +lepasSebelumIndukDihapus() void
+  }
+
+  Controller <|-- TemplateFormController
+  Controller <|-- TugasController
+  FormRequest <|-- StoreTemplateFormRequest
+  StoreTemplateFormRequest <|-- UpdateTemplateFormRequest
+  FormRequest <|-- StoreTugasRequest
+  StoreTugasRequest <|-- UpdateTugasRequest
+
+  KategoriAlat "1" -- "0..*" TemplateForm : mengelompokkan
+  TemplateForm "1" *-- "0..*" Tugas : berisi
+  TemplateForm "0..1" -- "0..*" FormAlat : dipakai
+
+  TemplateFormController ..> TemplateForm
+  TemplateFormController ..> KategoriAlat
+  TemplateFormController ..> FormAlat
+  TemplateFormController ..> StoreTemplateFormRequest
+  TemplateFormController ..> UpdateTemplateFormRequest
+  TugasController ..> TemplateForm
+  TugasController ..> Tugas
+  TugasController ..> StoreTugasRequest
+  TugasController ..> UpdateTugasRequest
+```
+
+Gambar 4.31 menunjukkan class untuk menyusun isi checklist. Gambar ini berkaitan dengan KF-05 Mengelola Template Form & Poin Uji: TemplateFormController mengelola template form, TugasController mengelola poin uji, dan keduanya memiliki class validasi Store dan Update. Satu TemplateForm berisi banyak Tugas sebagai komposisi.
+
+### 4.6.5 Pemeriksaan dan Pengarsipan (KF-07, KF-08, KF-09)
+
+[Gambar 4.32 Class Diagram Pemeriksaan dan Pengarsipan — sisipkan diagram]
+
+```mermaid
+classDiagram
+  class Controller {
+    <<abstract>>
+    #int JUMLAH_PER_HALAMAN
   }
   class PetugasController {
     +beranda(request) View
@@ -1886,18 +2087,10 @@ classDiagram
     +tampilForm(token) View
     +simpanForm(request, token, driveService) RedirectResponse
   }
-  class RiwayatPengecekanController {
-    +index(request) View
-  }
-  class DasborController {
-    +__invoke(request) View
-    #statusAlat() array
-    #formHariIni() array
-    #formPerHari(hari) array
-    #penggunaAktif() Collection
+  class Command {
+    <<Laravel>>
   }
   class GenerateRiwayatPengecekanHarian {
-    <<Command>>
     #int UKURAN_CHUNK
     +handle() int
   }
@@ -1910,121 +2103,157 @@ classDiagram
     +setPaper(ukuran, orientasi) Pdf
     +output() string
   }
+  class Pengguna {
+    <<Model>>
+  }
+  class KategoriAlat {
+    <<Model>>
+  }
+  class Alat {
+    <<Model>>
+    +kodeTerenkripsi() string
+  }
+  class TemplateForm {
+    <<Model>>
+    +urlGambar() string
+  }
+  class Tugas {
+    <<Model>>
+  }
+  class FormAlat {
+    <<Model>>
+    +kodeTerenkripsi() string
+    +terpasang() Builder
+    +masihTerpasang() bool
+  }
+  class RiwayatPengecekan {
+    <<Model>>
+    +kode() string
+  }
 
-  Controller <|-- LoginController
-  Controller <|-- PenggunaController
-  Controller <|-- KategoriAlatController
-  Controller <|-- AlatController
-  Controller <|-- TemplateFormController
-  Controller <|-- TugasController
-  Controller <|-- FormAlatController
+  Controller <|-- PetugasController
+  Command <|-- GenerateRiwayatPengecekanHarian
+
+  KategoriAlat "1" -- "0..*" Alat : mengelompokkan
+  KategoriAlat "1" -- "0..*" TemplateForm : mengelompokkan
+  TemplateForm "1" *-- "0..*" Tugas : berisi
+  Alat "0..1" -- "0..*" FormAlat : dipasangi
+  TemplateForm "0..1" -- "0..*" FormAlat : dipakai
+  FormAlat "0..1" -- "0..*" RiwayatPengecekan : menghasilkan
+  Pengguna "0..1" -- "0..*" RiwayatPengecekan : mengisi
+
+  PetugasController ..> Alat
+  PetugasController ..> KategoriAlat
+  PetugasController ..> FormAlat
+  PetugasController ..> TemplateForm
+  PetugasController ..> Tugas
+  PetugasController ..> RiwayatPengecekan
+  PetugasController ..> Pengguna
+  PetugasController ..> GoogleDriveService : mengunggah PDF
+  PetugasController ..> Pdf : membuat PDF
+  GenerateRiwayatPengecekanHarian ..> FormAlat
+  GenerateRiwayatPengecekanHarian ..> RiwayatPengecekan
+
+  note for GenerateRiwayatPengecekanHarian "Dipicu aktor Penjadwal Sistem pukul 00.00 WITA (UC-07)"
+  note for GoogleDriveService "Penghubung ke aktor Google Drive (UC-09)"
+```
+
+Gambar 4.32 menunjukkan class untuk proses inti sistem. Gambar ini berkaitan dengan KF-07 Membuat Daftar Pemeriksaan Harian (GenerateRiwayatPengecekanHarian, dipicu aktor Penjadwal Sistem), KF-08 Melakukan Pemeriksaan Alat (PetugasController), dan KF-09 Mengarsipkan Hasil Pemeriksaan (Pdf dan GoogleDriveService, yang berhubungan dengan aktor Google Drive). PetugasController bergantung pada seluruh entitas pada rantai pemeriksaan. Pemindaian QR dilakukan di browser oleh html5-qrcode sehingga bukan class pada folder app/.
+
+### 4.6.6 Riwayat dan Dasbor (KF-10, KF-11, KF-12)
+
+[Gambar 4.33 Class Diagram Riwayat dan Dasbor — sisipkan diagram]
+
+```mermaid
+classDiagram
+  class Controller {
+    <<abstract>>
+    #int JUMLAH_PER_HALAMAN
+  }
+  class PetugasController {
+    +beranda(request) View
+  }
+  class RiwayatPengecekanController {
+    +index(request) View
+  }
+  class DasborController {
+    +__invoke(request) View
+    #statusAlat() array
+    #formHariIni() array
+    #formPerHari(hari) array
+    #penggunaAktif() Collection
+  }
+  class Pengguna {
+    <<Model>>
+  }
+  class KategoriAlat {
+    <<Model>>
+  }
+  class Alat {
+    <<Model>>
+  }
+  class TemplateForm {
+    <<Model>>
+  }
+  class FormAlat {
+    <<Model>>
+  }
+  class RiwayatPengecekan {
+    <<Model>>
+    +kode() string
+    +tercatat() Builder
+  }
+
   Controller <|-- PetugasController
   Controller <|-- RiwayatPengecekanController
   Controller <|-- DasborController
 
-  LoginController ..> Pengguna
-  PenggunaController ..> Pengguna
-  KategoriAlatController ..> KategoriAlat
-  AlatController ..> Alat
-  AlatController ..> KategoriAlat
-  AlatController ..> FormAlat
-  TemplateFormController ..> TemplateForm
-  TemplateFormController ..> KategoriAlat
-  TemplateFormController ..> FormAlat
-  TugasController ..> TemplateForm
-  TugasController ..> Tugas
-  FormAlatController ..> Alat
-  FormAlatController ..> FormAlat
-  FormAlatController ..> TemplateForm
-  PetugasController ..> Alat
-  PetugasController ..> FormAlat
+  KategoriAlat "1" -- "0..*" Alat : mengelompokkan
+  KategoriAlat "1" -- "0..*" TemplateForm : mengelompokkan
+  Alat "0..1" -- "0..*" FormAlat : dipasangi
+  TemplateForm "0..1" -- "0..*" FormAlat : dipakai
+  FormAlat "0..1" -- "0..*" RiwayatPengecekan : menghasilkan
+  Pengguna "0..1" -- "0..*" RiwayatPengecekan : mengisi
+
   PetugasController ..> RiwayatPengecekan
-  PetugasController ..> GoogleDriveService : mengunggah PDF
-  PetugasController ..> Pdf : membuat PDF
+  PetugasController ..> FormAlat
+  PetugasController ..> Alat
+  PetugasController ..> TemplateForm
+  PetugasController ..> Pengguna
   RiwayatPengecekanController ..> RiwayatPengecekan
+  RiwayatPengecekanController ..> FormAlat
+  RiwayatPengecekanController ..> Alat
+  RiwayatPengecekanController ..> TemplateForm
   RiwayatPengecekanController ..> KategoriAlat
   DasborController ..> Alat
   DasborController ..> RiwayatPengecekan
   DasborController ..> Pengguna
-  GenerateRiwayatPengecekanHarian ..> FormAlat
-  GenerateRiwayatPengecekanHarian ..> RiwayatPengecekan
 ```
 
-Semua controller adalah turunan Controller (generalization); konstanta JUMLAH_PER_HALAMAN bernilai 25 baris per halaman dan dipakai controller admin yang memakai pagination. Garis putus-putus pada diagram adalah relasi dependency: controller memakai model tanpa menyimpannya sebagai atribut. GenerateRiwayatPengecekanHarian adalah turunan Illuminate\Console\Command yang dipicu aktor Penjadwal Sistem (UC-07) melalui routes/console.php, bukan melalui HTTP. GoogleDriveService adalah satu-satunya class yang berhubungan dengan aktor Google Drive (UC-09), sedangkan Pdf adalah facade pustaka DomPDF (barryvdh/laravel-dompdf). Kode QR (UC-04) dibuat oleh komponen Blade qr-code dengan pustaka bacon/bacon-qr-code sehingga tidak menjadi class pada folder app/; pemindaian QR (UC-08a) dilakukan di browser oleh html5-qrcode lalu diteruskan ke PetugasController::prosesScan.
-
-[Gambar 4.30 Class Diagram Validasi (FormRequest) — sisipkan diagram]
-
-```mermaid
-classDiagram
-  class FormRequest {
-    <<Laravel>>
-    +rules() array
-    +messages() array
-  }
-  class StorePenggunaRequest
-  class UpdatePenggunaRequest
-  class StoreKategoriAlatRequest
-  class UpdateKategoriAlatRequest
-  class DestroyKategoriAlatRequest
-  class StoreAlatRequest
-  class UpdateAlatRequest
-  class StoreTemplateFormRequest
-  class UpdateTemplateFormRequest
-  class StoreTugasRequest
-  class UpdateTugasRequest
-  class StoreFormAlatRequest
-
-  FormRequest <|-- StorePenggunaRequest
-  FormRequest <|-- UpdatePenggunaRequest
-  FormRequest <|-- StoreKategoriAlatRequest
-  FormRequest <|-- UpdateKategoriAlatRequest
-  FormRequest <|-- DestroyKategoriAlatRequest
-  FormRequest <|-- StoreAlatRequest
-  FormRequest <|-- UpdateAlatRequest
-  FormRequest <|-- StoreTemplateFormRequest
-  FormRequest <|-- UpdateTemplateFormRequest
-  FormRequest <|-- StoreTugasRequest
-  FormRequest <|-- UpdateTugasRequest
-  FormRequest <|-- StoreFormAlatRequest
-
-  PenggunaController ..> StorePenggunaRequest
-  PenggunaController ..> UpdatePenggunaRequest
-  KategoriAlatController ..> StoreKategoriAlatRequest
-  KategoriAlatController ..> UpdateKategoriAlatRequest
-  KategoriAlatController ..> DestroyKategoriAlatRequest
-  AlatController ..> StoreAlatRequest
-  AlatController ..> UpdateAlatRequest
-  TemplateFormController ..> StoreTemplateFormRequest
-  TemplateFormController ..> UpdateTemplateFormRequest
-  TugasController ..> StoreTugasRequest
-  TugasController ..> UpdateTugasRequest
-  FormAlatController ..> StoreFormAlatRequest
-```
-
-Setiap class *Request mewarisi FormRequest dan hanya berisi aturan validasi (rules) serta pesan galat berbahasa Indonesia (messages). Validasi login dan checklist petugas ditulis langsung pada LoginController::login dan PetugasController::simpanForm.
+Gambar 4.33 menunjukkan class untuk menampilkan hasil pemeriksaan. Gambar ini berkaitan dengan KF-10 Melihat Riwayat Pemeriksaan Pribadi (PetugasController::beranda), KF-11 Melihat Riwayat Pengecekan (RiwayatPengecekanController), dan KF-12 Melihat Dasbor (DasborController). Ketiganya hanya membaca data sehingga tidak memiliki class validasi.
 
 ## 4.7 Keterlacakan Antar-Model
 
 Setiap baris pada Tabel 4.15 adalah satu rantai penuh dari kebutuhan fungsional sampai class terkait. Tidak ada kebutuhan fungsional tanpa use case dan tidak ada diagram yang berdiri sendiri tanpa kebutuhan fungsional.
 
-Kebutuhan keamanan KNF-03, KNF-04, KNF-05, dan KNF-06 bagian (c) belum digambar pada use case, activity, sequence, maupun class diagram karena belum diimplementasikan. Bila nanti dibuat, model yang terdampak adalah UC-01, AD-01, dan SD-01 (batas percobaan login); seluruh activity dan sequence diagram admin dan petugas (pemeriksaan login dan peran); UC-08, AD-08, dan SD-08 (ID ter-hash dan pencegahan pengiriman ganda); serta Gambar 4.29 (middleware peran dan pembatas percobaan login).
+Kebutuhan keamanan KNF-03, KNF-04, KNF-05, dan KNF-06 bagian (c) belum digambar pada use case, activity, sequence, maupun class diagram karena belum diimplementasikan. Bila nanti dibuat, model yang terdampak adalah UC-01, AD-01, dan SD-01 (batas percobaan login); seluruh activity dan sequence diagram admin dan petugas (pemeriksaan login dan peran); UC-08, AD-08, dan SD-08 (ID ter-hash dan pencegahan pengiriman ganda); serta Gambar 4.29 sampai Gambar 4.33 (middleware peran dan pembatas percobaan login).
 
 **Tabel 4.15 Keterlacakan Antar-Model**
 
-| KF | Use Case | Activity (Gambar) | Sequence (Gambar) | Class terlibat |
+| KF | Use Case | Activity (Gambar) | Sequence (Gambar) | Class terlibat (Gambar class diagram) |
 | --- | --- | --- | --- | --- |
-| KF-01 Login & Logout | UC-01 | AD-01 (Gambar 4.4) | SD-01 (Gambar 4.16) | LoginController, Pengguna |
-| KF-02 Mengelola Pengguna | UC-02 | AD-02 (Gambar 4.5) | SD-02 (Gambar 4.17) | PenggunaController, StorePenggunaRequest, UpdatePenggunaRequest, Pengguna |
-| KF-03 Mengelola Kategori Alat | UC-03 | AD-03 (Gambar 4.6) | SD-03 (Gambar 4.18) | AlatController, KategoriAlatController, Store/Update/DestroyKategoriAlatRequest, KategoriAlat, Alat, TemplateForm |
-| KF-04 Mengelola Alat & Mengunduh QR | UC-04 | AD-04 (Gambar 4.7) | SD-04 (Gambar 4.19) | AlatController, StoreAlatRequest, UpdateAlatRequest, Alat, KategoriAlat, FormAlat, komponen qr-code |
-| KF-05 Mengelola Template Form & Poin Uji | UC-05 | AD-05 (Gambar 4.8) | SD-05 (Gambar 4.20) | TemplateFormController, TugasController, Store/UpdateTemplateFormRequest, Store/UpdateTugasRequest, TemplateForm, Tugas, KategoriAlat, FormAlat |
-| KF-06 Memasang Form ke Alat | UC-06 | AD-06 (Gambar 4.9) | SD-06 (Gambar 4.21) | FormAlatController, StoreFormAlatRequest, FormAlat, Alat, TemplateForm |
-| KF-07 Membuat Daftar Pemeriksaan Harian | UC-07 | AD-07 (Gambar 4.10) | SD-07 (Gambar 4.22) | GenerateRiwayatPengecekanHarian, FormAlat, RiwayatPengecekan |
-| KF-08 Melakukan Pemeriksaan Alat | UC-08 (+ UC-08a) | AD-08 (Gambar 4.11) | SD-08 (Gambar 4.23) | PetugasController, Alat, KategoriAlat, FormAlat, TemplateForm, Tugas, RiwayatPengecekan, Pengguna |
-| KF-09 Mengarsipkan Hasil Pemeriksaan (PDF & Google Drive) | UC-09 | AD-09 (Gambar 4.12) | SD-09 (Gambar 4.24) | PetugasController::simpanForm, Pdf (DomPDF), GoogleDriveService, RiwayatPengecekan, TemplateForm |
-| KF-10 Melihat Riwayat Pemeriksaan Pribadi | UC-10 | AD-10 (Gambar 4.13) | SD-10 (Gambar 4.25) | PetugasController::beranda, RiwayatPengecekan, FormAlat, Alat, TemplateForm, Pengguna |
-| KF-11 Melihat Riwayat Pengecekan | UC-11 | AD-11 (Gambar 4.14) | SD-11 (Gambar 4.26) | RiwayatPengecekanController, RiwayatPengecekan, FormAlat, Alat, TemplateForm, KategoriAlat |
-| KF-12 Melihat Dasbor | UC-12 | AD-12 (Gambar 4.15) | SD-12 (Gambar 4.27) | DasborController, Alat, RiwayatPengecekan, Pengguna |
+| KF-01 Login & Logout | UC-01 | AD-01 (Gambar 4.4) | SD-01 (Gambar 4.16) | LoginController, Pengguna (Gambar 4.29) |
+| KF-02 Mengelola Pengguna | UC-02 | AD-02 (Gambar 4.5) | SD-02 (Gambar 4.17) | PenggunaController, StorePenggunaRequest, UpdatePenggunaRequest, Pengguna (Gambar 4.29) |
+| KF-03 Mengelola Kategori Alat | UC-03 | AD-03 (Gambar 4.6) | SD-03 (Gambar 4.18) | AlatController, KategoriAlatController, Store/Update/DestroyKategoriAlatRequest, KategoriAlat, Alat, TemplateForm (Gambar 4.30) |
+| KF-04 Mengelola Alat & Mengunduh QR | UC-04 | AD-04 (Gambar 4.7) | SD-04 (Gambar 4.19) | AlatController, StoreAlatRequest, UpdateAlatRequest, Alat, KategoriAlat, FormAlat, komponen qr-code (Gambar 4.30) |
+| KF-05 Mengelola Template Form & Poin Uji | UC-05 | AD-05 (Gambar 4.8) | SD-05 (Gambar 4.20) | TemplateFormController, TugasController, Store/UpdateTemplateFormRequest, Store/UpdateTugasRequest, TemplateForm, Tugas, KategoriAlat, FormAlat (Gambar 4.31) |
+| KF-06 Memasang Form ke Alat | UC-06 | AD-06 (Gambar 4.9) | SD-06 (Gambar 4.21) | FormAlatController, StoreFormAlatRequest, FormAlat, Alat, TemplateForm (Gambar 4.30) |
+| KF-07 Membuat Daftar Pemeriksaan Harian | UC-07 | AD-07 (Gambar 4.10) | SD-07 (Gambar 4.22) | GenerateRiwayatPengecekanHarian, FormAlat, RiwayatPengecekan (Gambar 4.32) |
+| KF-08 Melakukan Pemeriksaan Alat | UC-08 (+ UC-08a) | AD-08 (Gambar 4.11) | SD-08 (Gambar 4.23) | PetugasController, Alat, KategoriAlat, FormAlat, TemplateForm, Tugas, RiwayatPengecekan, Pengguna (Gambar 4.32) |
+| KF-09 Mengarsipkan Hasil Pemeriksaan (PDF & Google Drive) | UC-09 | AD-09 (Gambar 4.12) | SD-09 (Gambar 4.24) | PetugasController::simpanForm, Pdf (DomPDF), GoogleDriveService, RiwayatPengecekan, TemplateForm (Gambar 4.32) |
+| KF-10 Melihat Riwayat Pemeriksaan Pribadi | UC-10 | AD-10 (Gambar 4.13) | SD-10 (Gambar 4.25) | PetugasController::beranda, RiwayatPengecekan, FormAlat, Alat, TemplateForm, Pengguna (Gambar 4.33) |
+| KF-11 Melihat Riwayat Pengecekan | UC-11 | AD-11 (Gambar 4.14) | SD-11 (Gambar 4.26) | RiwayatPengecekanController, RiwayatPengecekan, FormAlat, Alat, TemplateForm, KategoriAlat (Gambar 4.33) |
+| KF-12 Melihat Dasbor | UC-12 | AD-12 (Gambar 4.15) | SD-12 (Gambar 4.27) | DasborController, Alat, RiwayatPengecekan, Pengguna (Gambar 4.33) |
 
 Keterlacakan aktor terhadap use case ditunjukkan pada Tabel 4.16. Nama use case, nama activity diagram, dan judul sequence diagram sama persis dengan nama kebutuhan fungsional, sedangkan atribut class sama dengan kolom ERD pada BAB V.
 

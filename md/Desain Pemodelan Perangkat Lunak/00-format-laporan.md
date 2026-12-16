@@ -201,8 +201,10 @@
 > [isi: penjelasan tiap diagram.]
 
 ### 4.6 Class Diagram
-> [Gambar 4.28 Class Diagram Entitas (Model)] [Gambar 4.29 Class Diagram Kontrol, Penjadwal, dan Layanan]
-> [Gambar 4.30 Class Diagram Validasi (FormRequest)] + [isi: penjelasan class, atribut, method, relasi, multiplicity.
+> [Gambar 4.28 Class Diagram Model Data] [Gambar 4.29 Class Diagram Akses dan Pengguna (KF-01, KF-02)]
+> [Gambar 4.30 Class Diagram Kategori, Alat, dan Pemasangan Form (KF-03, KF-04, KF-06)] [Gambar 4.31 Class Diagram Template Form dan Poin Uji (KF-05)]
+> [Gambar 4.32 Class Diagram Pemeriksaan dan Pengarsipan (KF-07, KF-08, KF-09)] [Gambar 4.33 Class Diagram Riwayat dan Dasbor (KF-10, KF-11, KF-12)]
+> + [isi: penjelasan sederhana tiap gambar: class, atribut, method, relasi, multiplicity.
 > Class dan atribut disusun dari `app/Models`, `app/Http/Controllers`, `app/Console`, `app/Services`, `app/Http/Requests`.]
 
 ### 4.7 Keterlacakan Antar-Model *(opsional, sangat dianjurkan)*
