@@ -74,12 +74,13 @@ class DasborControllerTest extends TestCase
             ]);
     }
 
-    public function test_form_hari_ini_counts_todays_checks_and_all_pending(): void
+    public function test_form_hari_ini_counts_only_todays_checks_and_pending(): void
     {
         RiwayatPengecekan::factory()->count(2)->bagus()->create(['dicek_pada' => now()]);
         RiwayatPengecekan::factory()->kurangBagus()->create(['dicek_pada' => now()]);
         RiwayatPengecekan::factory()->bagus()->create(['dicek_pada' => now()->subDays(2)]);
         RiwayatPengecekan::factory()->count(4)->tertunda()->create();
+        RiwayatPengecekan::factory()->count(3)->tertunda()->create(['dibuat_pada' => now()->subDays(2)]);
 
         $nilai = collect($this->get(route('admin.dasbor'))->viewData('formHariIni'))->pluck('value', 'label');
 

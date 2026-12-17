@@ -56,6 +56,28 @@ class RiwayatPengecekanControllerTest extends TestCase
             ->assertDontSeeText('Belum ada gambar form.');
     }
 
+    public function test_detail_links_to_the_drive_url(): void
+    {
+        RiwayatPengecekan::factory()->create(['url_drive' => 'https://drive.google.com/drive/folders/abc123']);
+
+        $this->get(route('admin.riwayat.index'))
+            ->assertOk()
+            ->assertSee('href="https://drive.google.com/drive/folders/abc123"', false)
+            ->assertSeeText('Buka Drive');
+    }
+
+    public function test_detail_hides_the_drive_button_without_a_web_url(): void
+    {
+        RiwayatPengecekan::factory()->create(['url_drive' => null]);
+        RiwayatPengecekan::factory()->create(['url_drive' => 'javascript:alert(1)']);
+
+        $this->get(route('admin.riwayat.index'))
+            ->assertOk()
+            ->assertSeeText('Google Drive')
+            ->assertDontSeeText('Buka Drive')
+            ->assertDontSee('javascript:alert(1)', false);
+    }
+
     public function test_pending_riwayat_without_petugas_still_renders(): void
     {
         RiwayatPengecekan::factory()->tertunda()->create();

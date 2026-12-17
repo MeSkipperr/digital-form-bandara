@@ -61,6 +61,7 @@
                 $alat = $riwayat->formAlat?->alat;
                 $judul = $templateForm?->nama;
                 $urlGambar = $templateForm?->urlGambar();
+                $urlDrive = $riwayat->urlDriveAman();
             @endphp
             <x-modal id="modal-riwayat-{{ $riwayat->id }}" title="Detail Riwayat Pengecekan" :description="$riwayat->kode()" width="w-190">
                 <h3 class="border-b border-line-soft pb-2.5 text-sm font-bold text-primary-dark">Informasi Pengecekan</h3>
@@ -88,6 +89,16 @@
                     <div class="flex min-h-10 items-center gap-3 py-2 sm:h-10 sm:gap-0 sm:py-0">
                         <dt class="w-2/5 shrink-0 text-xs text-muted sm:w-51">Di Cek Oleh</dt>
                         <dd class="text-sm font-bold text-ink">{{ $riwayat->id_pengguna ?? '-' }}</dd>
+                    </div>
+                    <div class="flex min-h-10 items-center gap-3 py-2 sm:gap-0">
+                        <dt class="w-2/5 shrink-0 text-xs text-muted sm:w-51">Google Drive</dt>
+                        <dd class="text-sm font-bold text-ink">
+                            @if ($urlDrive)
+                                <x-button variant="secondary" :href="$urlDrive" target="_blank" rel="noopener noreferrer">Buka Drive</x-button>
+                            @else
+                                -
+                            @endif
+                        </dd>
                     </div>
                 </dl>
 

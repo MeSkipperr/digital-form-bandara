@@ -11,12 +11,19 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Table(name: 'riwayat_pengecekan', timestamps: false)]
-#[Fillable(['id_form_alat', 'id_pengguna', 'catatan', 'status', 'dicek_pada'])]
+#[Table(name: 'riwayat_pengecekan')]
+#[Fillable(['id_form_alat', 'id_pengguna', 'catatan', 'url_drive', 'status', 'dicek_pada'])]
 class RiwayatPengecekan extends Model
 {
     /** @use HasFactory<RiwayatPengecekanFactory> */
     use HasFactory;
+
+    /**
+     * Eloquent fills `dibuat_pada` on create; the table has no updated-at column.
+     */
+    public const CREATED_AT = 'dibuat_pada';
+
+    public const UPDATED_AT = null;
 
     /**
      * Label and badge color for each value of the `status` enum.
@@ -39,6 +46,16 @@ class RiwayatPengecekan extends Model
     }
 
     /**
+     * The Drive link when it is a web (http/https) address, so a stored value cannot run script in the button.
+     */
+    public function urlDriveAman(): ?string
+    {
+        $skema = parse_url((string) $this->url_drive, PHP_URL_SCHEME);
+
+        return in_array(strtolower((string) $skema), ['http', 'https'], true) ? $this->url_drive : null;
+    }
+
+    /**
      * The model's default values for attributes.
      *
      * @var array<string, mixed>
@@ -56,6 +73,7 @@ class RiwayatPengecekan extends Model
     {
         return [
             'dicek_pada' => 'datetime',
+            'dibuat_pada' => 'datetime',
         ];
     }
 

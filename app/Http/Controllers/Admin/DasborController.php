@@ -51,15 +51,24 @@ class DasborController extends Controller
     }
 
     /**
-     * Pending inspections are not dated, so "Tertunda" counts every pending row;
-     * "Bagus" and "Kurang Bagus" count inspections done today.
+     * The riwayat rows are generated at midnight Asia/Makassar, so "hari ini" follows that day.
+     */
+    protected const ZONA_WAKTU_HARIAN = 'Asia/Makassar';
+
+    /**
+     * Today's forms only: "Tertunda" counts pending rows generated today, "Bagus" and "Kurang Bagus" count
+     * inspections done today.
      *
      * @return list<array{label: string, value: int, color: string}>
      */
     protected function formHariIni(): array
     {
-        $hariIni = RiwayatPengecekan::query()
-            ->whereBetween('dicek_pada', [now()->startOfDay(), now()->endOfDay()])
+        $awalHari = CarbonImmutable::now(self::ZONA_WAKTU_HARIAN)->startOfDay();
+        $hariIni = [$awalHari->setTimezone(config('app.timezone')), $awalHari->endOfDay()->setTimezone(config('app.timezone'))];
+
+        $tercatat = RiwayatPengecekan::query()
+            ->whereIn('status', ['bagus', 'kurang_bagus'])
+            ->whereBetween('dicek_pada', $hariIni)
             ->selectRaw('status, count(*) as total')
             ->groupBy('status')
             ->pluck('total', 'status');
@@ -67,17 +76,17 @@ class DasborController extends Controller
         return [
             [
                 'label' => 'Tertunda',
-                'value' => RiwayatPengecekan::query()->where('status', 'tertunda')->count(),
+                'value' => RiwayatPengecekan::query()->where('status', 'tertunda')->whereBetween('dibuat_pada', $hariIni)->count(),
                 'color' => '#64748B',
             ],
             [
                 'label' => 'Bagus',
-                'value' => (int) ($hariIni['bagus'] ?? 0),
+                'value' => (int) ($tercatat['bagus'] ?? 0),
                 'color' => '#16A34A',
             ],
             [
                 'label' => 'Kurang Bagus',
-                'value' => (int) ($hariIni['kurang_bagus'] ?? 0),
+                'value' => (int) ($tercatat['kurang_bagus'] ?? 0),
                 'color' => '#D97706',
             ],
         ];

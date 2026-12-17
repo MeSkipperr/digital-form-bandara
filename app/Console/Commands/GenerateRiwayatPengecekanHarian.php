@@ -44,6 +44,7 @@ class GenerateRiwayatPengecekanHarian extends Command
                             'catatan' => null,
                             'status' => 'tertunda',
                             'dicek_pada' => null,
+                            'dibuat_pada' => now(),
                         ])->all()
                     );
 
