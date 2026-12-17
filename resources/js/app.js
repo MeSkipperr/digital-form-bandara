@@ -12,8 +12,8 @@
  * - Submit buttons are disabled once a form is sent, to prevent double submits.
  * - In a form[data-nilai-asli] (an Ubah modal) the submit button stays disabled while the input equals the saved values.
  * - Open <details data-dropdown> menus close on outside click or Escape.
- * - form[data-auto-submit] submits itself when one of its <select> filters changes, and (debounced) shortly after the
- *   user stops typing in its search input. The search input regains focus, caret at the end, after the reload.
+ * - form[data-auto-submit] submits itself when one of its <select> filters changes, and when Enter is pressed in its
+ *   search input. The search input regains focus, caret at the end, after the reload.
  * - [data-select-badge] mirrors the checked radio option into the closed select's summary.
  * - [data-kategori-daftar] lists add, rename and delete kategori with fetch, then mirror the change into every
  *   kategori list on the page so open alat forms keep their input. The page reloads once all dialogs are closed.
@@ -199,7 +199,6 @@ document.querySelectorAll('[data-tabs]').forEach((tabs) => {
     sync();
 });
 
-const SEARCH_DEBOUNCE_MS = 400;
 const SEARCH_FOCUS_KEY = 'fokus-cari';
 
 document.querySelectorAll('form[data-auto-submit]').forEach((form) => {
@@ -215,17 +214,15 @@ document.querySelectorAll('form[data-auto-submit]').forEach((form) => {
         return;
     }
 
-    let debounceTimer;
+    searchInput.addEventListener('keydown', (event) => {
+        if (event.key !== 'Enter' || event.isComposing) {
+            return;
+        }
 
-    searchInput.addEventListener('input', () => {
-        clearTimeout(debounceTimer);
-        debounceTimer = setTimeout(() => {
-            sessionStorage.setItem(SEARCH_FOCUS_KEY, '1');
-            form.requestSubmit();
-        }, SEARCH_DEBOUNCE_MS);
+        event.preventDefault();
+        sessionStorage.setItem(SEARCH_FOCUS_KEY, '1');
+        form.requestSubmit();
     });
-
-    form.addEventListener('submit', () => clearTimeout(debounceTimer));
 
     if (sessionStorage.getItem(SEARCH_FOCUS_KEY)) {
         sessionStorage.removeItem(SEARCH_FOCUS_KEY);
