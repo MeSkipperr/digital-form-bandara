@@ -221,23 +221,30 @@
                             $alat = $item->formAlat->alat ?? null;
                             $template = $item->formAlat->templateForm ?? null;
                             $isBagus = $item->status === 'bagus';
+                            $namaForm = $template->nama ?? '-';
+                            $namaAlat = $alat->nama ?? $alat->id ?? '-';
                         @endphp
 
                         <div class="anim-fade-up card-smooth bg-white rounded-[18px] border border-[#19A7A0]/70 p-3.5 md:p-4 shadow-[0_3px_10px_rgba(25,167,160,0.08)] flex flex-col justify-between"
                              style="animation-delay: {{ min($loop->index * 45, 450) }}ms;">
                             <div>
-                                <div class="flex items-center justify-between gap-2">
-                                    <span class="px-3.5 py-1 rounded-full bg-[#164278] md:bg-[#12345A] text-white text-xs font-extrabold tracking-wide uppercase">
-                                        {{ $alat->id ?? '-' }}
-                                    </span>
+                                <div class="flex items-start justify-between gap-2">
+                                    <div class="flex flex-wrap items-center gap-2 min-w-0">
+                                        <span class="px-3.5 py-1 rounded-full bg-[#164278] md:bg-[#12345A] text-white text-xs font-extrabold tracking-wide">
+                                            {{ $namaAlat }}
+                                        </span>
+                                        <span class="text-xs font-bold text-[#12345A] truncate">
+                                            {{ $namaForm }}
+                                        </span>
+                                    </div>
 
                                     @if($isBagus)
-                                        <span class="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-[#D1FAE5] border border-[#34D399] text-[#059669] text-[10px] font-semibold">
+                                        <span class="shrink-0 inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-[#D1FAE5] border border-[#34D399] text-[#059669] text-[10px] font-semibold">
                                             <span class="w-1.5 h-1.5 rounded-full bg-[#059669]"></span>
-                                            Selesai
+                                            Baik
                                         </span>
                                     @else
-                                        <span class="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-amber-50 border border-amber-300 text-amber-700 text-[10px] font-semibold">
+                                        <span class="shrink-0 inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-amber-50 border border-amber-300 text-amber-700 text-[10px] font-semibold">
                                             <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
                                             Perlu Perbaikan
                                         </span>
@@ -245,10 +252,7 @@
                                 </div>
 
                                 <p class="text-[11px] md:text-xs text-[#9CA3AF] md:text-[#1F2937]/70 mt-2 font-medium">
-                                    {{ $alat->lokasi ?? ($template->nama ?? '-') }}
-                                    @if($template && str_contains(strtoupper($template->nama), 'X-RAY'))
-                                        &bull; {{ $template->nama }}
-                                    @endif
+                                    {{ $alat->lokasi ?? '-' }}
                                 </p>
                             </div>
 
@@ -264,8 +268,8 @@
 
                                     <button type="button"
                                         onclick="bukaDetailRiwayat(this)"
-                                        data-alat="{{ $alat->id ?? '-' }}"
-                                        data-form="{{ $template->nama ?? '-' }}"
+                                        data-alat="{{ $namaAlat }}"
+                                        data-form="{{ $namaForm }}"
                                         data-lokasi="{{ $alat->lokasi ?? '-' }}"
                                         data-waktu="{{ $item->dicek_pada ? $item->dicek_pada->format('d M Y, H:i') . ' WIB' : '-' }}"
                                         data-status="{{ $isBagus ? 'Selesai (Bagus)' : 'Kurang Bagus / Perlu Perbaikan' }}"

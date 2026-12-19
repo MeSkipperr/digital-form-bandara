@@ -47,6 +47,21 @@ class PetugasController extends Controller
         return view('petugas.scan');
     }
 
+    /**
+     * Helper: cek apakah suatu alat memiliki lebih dari 1 form jadwal HARI INI.
+     */
+    private function hitungPunyaBanyakForm(string $idAlat): bool
+    {
+        $jumlahForm = RiwayatPengecekan::whereHas('formAlat', function ($q) use ($idAlat) {
+                $q->where('id_alat', $idAlat);
+            })
+            ->whereDate('dibuat_pada', today())
+            ->distinct('id_form_alat')
+            ->count('id_form_alat');
+
+        return $jumlahForm > 1;
+    }
+
     // Cek Hasil Scan QR
     public function cekAlat(string $token)
     {
@@ -57,7 +72,7 @@ class PetugasController extends Controller
                 ->with('error', 'Tautan alat tidak valid atau telah dimodifikasi.');
         }
 
-        $alat = Alat::with(['kategoriAlat', 'formAlat.templateForm'])
+        $alat = Alat::with(['kategoriAlat'])
             ->where('id', $kode)
             ->first();
 
@@ -66,24 +81,42 @@ class PetugasController extends Controller
                 ->with('error', "Alat dengan ID '$kode' tidak ditemukan di sistem.");
         }
 
-        $daftarForm = $alat->formAlat;
+        // Ambil daftar form alat HARI INI dari tabel riwayat_pengecekan (berdasarkan dibuat_pada)
+        $daftarRiwayat = RiwayatPengecekan::with(['formAlat.templateForm'])
+            ->whereHas('formAlat', function ($q) use ($alat) {
+                $q->where('id_alat', $alat->id);
+            })
+            ->whereDate('dibuat_pada', today())
+            ->orderBy('id', 'asc')
+            ->get()
+            ->unique('id_form_alat')
+            ->values();
 
-        if ($daftarForm->isEmpty()) {
+        if ($daftarRiwayat->isEmpty()) {
             return redirect()->route('petugas.scan')
-                ->with('error', "Alat '$kode' belum memiliki template form pengecekan.");
+                ->with('error', "Alat '$kode' belum memiliki jadwal/form pengecekan hari ini.");
         }
 
-        // Cek apakah alat ini termasuk kategori X-RAY
-        $namaKategori = strtoupper($alat->kategoriAlat->nama ?? '');
-        $isXray = str_contains($namaKategori, 'X-RAY') || str_contains($namaKategori, 'XRAY') || str_starts_with(strtoupper($alat->id), 'XRAY');
-
-        // Khusus X-RAY: wajib diarahkan ke halaman Pilih Bagian dulu
-        if ($isXray) {
-            return view('petugas.pilih-bagian', compact('alat', 'daftarForm'));
+        // Jika jumlah form lebih dari 1 -> arahkan ke halaman Pilih Bagian
+        if ($daftarRiwayat->count() > 1) {
+            return view('petugas.pilih-bagian', compact('alat', 'daftarRiwayat'));
         }
 
-        // Selain X-RAY (ETD, WTMD, HHMD): langsung masuk ke 1 file form
-        return redirect()->route('petugas.form', $daftarForm->first()->kodeTerenkripsi());
+        $riwayat = $daftarRiwayat->first();
+
+        if ($riwayat->status !== 'tertunda') {
+            $labelStatus = strtolower(str_replace('_', ' ', $riwayat->status));
+
+            if ($riwayat->status === 'terlewati') {
+                return redirect()->route('petugas.scan')
+                    ->with('warning', "Form alat '{$kode}' sudah terlewati dan tidak dapat dikerjakan.");
+            }
+
+            return redirect()->route('petugas.scan')
+                ->with('success', "Form alat '{$kode}' sudah dikerjakan dengan hasil {$labelStatus}.");
+        }
+
+        return redirect()->route('petugas.form', $riwayat->formAlat->kodeTerenkripsi());
     }
 
     // Tampilkan 1 File Form Dinamis
@@ -106,15 +139,39 @@ class PetugasController extends Controller
         $formAlat->load(['alat.kategoriAlat', 'templateForm.tugas']);
 
         $alat = $formAlat->alat;
-        $namaKategori = strtoupper($alat->kategoriAlat->nama ?? '');
-        $isXray = str_contains($namaKategori, 'X-RAY') || str_contains($namaKategori, 'XRAY') || str_starts_with(strtoupper($alat->id), 'XRAY');
+        $punyaBanyakForm = $this->hitungPunyaBanyakForm($alat->id);
+
+        // Cek status form HARI INI di riwayat_pengecekan
+        $riwayat = RiwayatPengecekan::where('id_form_alat', $formAlat->id)
+            ->whereDate('dibuat_pada', today())
+            ->latest('id')
+            ->first();
+
+        if (! $riwayat) {
+            return redirect()->route('petugas.scan')
+                ->with('error', 'Form ' . $formAlat->templateForm->nama . ' belum memiliki jadwal pengecekan hari ini.');
+        }
+
+        if ($riwayat->status !== 'tertunda') {
+            $labelStatus = strtolower(str_replace('_', ' ', $riwayat->status));
+            $ruteKembali = $punyaBanyakForm
+                ? redirect()->route('petugas.cek', $alat->kodeTerenkripsi())
+                : redirect()->route('petugas.scan');
+
+            if ($riwayat->status === 'terlewati') {
+                return $ruteKembali->with('warning', "Form {$formAlat->templateForm->nama} sudah terlewati dan tidak dapat dikerjakan.");
+            }
+
+            return $ruteKembali->with('success', "Form {$formAlat->templateForm->nama} sudah dikerjakan dengan hasil {$labelStatus}.");
+        }
 
         return view('petugas.form-pengecekan', [
-            'formAlat'    => $formAlat,
-            'alat'        => $alat,
-            'template'    => $formAlat->templateForm,
-            'daftarTugas' => $formAlat->templateForm->tugas,
-            'isXray'      => $isXray,
+            'formAlat'        => $formAlat,
+            'alat'            => $alat,
+            'template'        => $formAlat->templateForm,
+            'daftarTugas'     => $formAlat->templateForm->tugas,
+            'punyaBanyakForm' => $punyaBanyakForm,
+            'isXray'          => $punyaBanyakForm,
         ]);
     }
 
@@ -135,6 +192,23 @@ class PetugasController extends Controller
         $validTugasIds = $daftarTugas->pluck('id')->all();
 
         abort_if(empty($validTugasIds), 422, 'Template form belum memiliki poin pengecekan.');
+
+        $punyaBanyakForm = $this->hitungPunyaBanyakForm($formAlat->id_alat);
+
+        // 0. Pastikan form HARI INI masih berstatus 'tertunda' di riwayat_pengecekan
+        $riwayatAktif = RiwayatPengecekan::where('id_form_alat', $formAlat->id)
+            ->whereDate('dibuat_pada', today())
+            ->where('status', 'tertunda')
+            ->latest('id')
+            ->first();
+
+        if (! $riwayatAktif) {
+            $ruteKembali = $punyaBanyakForm
+                ? redirect()->route('petugas.cek', $formAlat->alat->kodeTerenkripsi())
+                : redirect()->route('petugas.beranda');
+
+            return $ruteKembali->with('warning', 'Form ' . $formAlat->templateForm->nama . ' sudah dikerjakan atau tidak dalam status tertunda.');
+        }
 
         // 1. Validasi jumlah & isi jawaban
         $rules = [
@@ -167,10 +241,10 @@ class PetugasController extends Controller
         if ($adaYangKurang && $catatanUser === '') {
             return back()
                 ->withInput()
-                ->withErrors(['catatan' => 'Catatan wajib diisi karena terdapat item yang kurang bagus.']);
+                ->withErrors(['catatan' => 'Catatan wajib diisi karena terdapat pilihan yang tidak terpenuhi.']);
         }
 
-        // 4. Anti double-submit: cegah penyimpanan ganda dalam 15 detik terakhir untuk form & petugas yang sama
+        // 4. Anti double-submit dalam 15 detik terakhir
         $baruSajaSubmit = RiwayatPengecekan::where('id_form_alat', $formAlat->id)
             ->where('id_pengguna', Auth::id())
             ->where('status', '!=', 'tertunda')
@@ -182,45 +256,24 @@ class PetugasController extends Controller
                 ->with('success', 'Laporan pengecekan sebelumnya sudah tersimpan.');
         }
 
-        // Cek apakah alat ini termasuk kategori X-RAY (punya 2 form: Atas/Bawah & Samping)
-        $namaKategori = strtoupper($formAlat->alat->kategoriAlat->nama ?? '');
-        $isXray = str_contains($namaKategori, 'X-RAY')
-            || str_contains($namaKategori, 'XRAY')
-            || str_starts_with(strtoupper($formAlat->id_alat), 'XRAY')
-            || str_starts_with(strtoupper($formAlat->id_alat), 'X-RAY');
+        // 5. Update record riwayat_pengecekan yang berstatus 'tertunda'
+        $riwayat = DB::transaction(function () use ($formAlat, $riwayatAktif, $statusHasil, $catatanUser, $adaYangKurang, $waktuCek, $punyaBanyakForm) {
+            $riwayatAktif->update([
+                'id_pengguna' => Auth::id(),
+                'catatan'     => $catatanUser !== '' ? $catatanUser : null,
+                'status'      => $statusHasil,
+                'dicek_pada'  => $waktuCek,
+            ]);
 
-        // 5. Simpan ke database dulu untuk mendapatkan ID riwayat
-        $riwayat = DB::transaction(function () use ($formAlat, $statusHasil, $catatanUser, $adaYangKurang, $waktuCek, $isXray) {
-            $riwayat = RiwayatPengecekan::where('id_form_alat', $formAlat->id)
-                ->where('status', 'tertunda')
-                ->latest('id')
-                ->first();
-
-            $dataSimpan = [
-                'id_form_alat' => $formAlat->id,
-                'id_pengguna'  => Auth::id(),
-                'catatan'      => $catatanUser !== '' ? $catatanUser : null,
-                'status'       => $statusHasil,
-                'dicek_pada'   => $waktuCek,
-            ];
-
-            if ($riwayat) {
-                $riwayat->update($dataSimpan);
+            if ($punyaBanyakForm) {
+                $this->sinkronkanStatusBanyakForm($formAlat->id_alat);
             } else {
-                $riwayat = RiwayatPengecekan::create($dataSimpan);
-            }
-
-            if ($isXray) {
-                // Khusus X-RAY: gabungkan evaluasi dari kedua form (Atas/Bawah & Samping)
-                $this->sinkronkanStatusXray($formAlat->id_alat);
-            } else {
-                // Alat lain (1 form): langsung update status alat sesuai hasil form ini
                 $formAlat->alat->update([
                     'status' => $adaYangKurang ? 'perlu_perbaikan' : 'bagus',
                 ]);
             }
 
-            return $riwayat;
+            return $riwayatAktif;
         });
 
         // 6 & 7. Render PDF, simpan lokal, dan upload ke Google Drive dengan error handling
@@ -249,12 +302,21 @@ class PetugasController extends Controller
             $kontenPdf = $pdf->output();
             $namaFilePdf = $waktuCek->format('Y-m-d_H-i') . '_' . $formAlat->id_alat . '_' . $riwayat->kode() . '.pdf';
 
-            // Simpan salinan lokal di storage/app/public/laporan-pdf
             Storage::disk('public')->put('laporan-pdf/' . $namaFilePdf, $kontenPdf);
 
-            // Upload PDF ke Google Drive
+            // Upload PDF ke Google Drive & simpan url_drive jika berhasil
             try {
-                $driveService->uploadPdf($namaFilePdf, $kontenPdf);
+                $hasilUpload = $driveService->uploadPdf($namaFilePdf, $kontenPdf);
+
+                if (! empty($hasilUpload)) {
+                    $urlDrive = is_string($hasilUpload)
+                        ? $hasilUpload
+                        : ($hasilUpload['webViewLink'] ?? $hasilUpload['url'] ?? null);
+
+                    if ($urlDrive) {
+                        $riwayat->update(['url_drive' => $urlDrive]);
+                    }
+                }
             } catch (\Throwable $e) {
                 $gagalUploadDrive = true;
                 Log::error('Gagal upload PDF ke Google Drive: ' . $e->getMessage(), [
@@ -270,12 +332,12 @@ class PetugasController extends Controller
             ]);
         }
 
-        // 8. Redirect sesuai kategori alat
-        $ruteTujuan = $isXray
+        // 8. Redirect sesuai jumlah form pada alat
+        $ruteTujuan = $punyaBanyakForm
             ? redirect()->route('petugas.cek', $formAlat->alat->kodeTerenkripsi())
             : redirect()->route('petugas.beranda');
 
-        $labelTarget = $isXray
+        $labelTarget = $punyaBanyakForm
             ? $formAlat->templateForm->nama
             : $formAlat->id_alat;
 
@@ -299,10 +361,11 @@ class PetugasController extends Controller
         );
     }
 
-    private function sinkronkanStatusXray(string $idAlat): void
+    private function sinkronkanStatusBanyakForm(string $idAlat): void
     {
         $alat = Alat::with(['formAlat.riwayatPengecekan' => function ($query) {
-            $query->where('status', '!=', 'tertunda')
+            $query->whereDate('dibuat_pada', today())
+                  ->where('status', '!=', 'tertunda')
                   ->latest('dicek_pada')
                   ->latest('id');
         }])->find($idAlat);
@@ -344,21 +407,20 @@ class PetugasController extends Controller
     }
 
     public function prosesScan(Request $request)
-{
-    $kodeBersih = strtoupper(trim((string) $request->input('kode_alat')));
+    {
+        $kodeBersih = strtoupper(trim((string) $request->input('kode_alat')));
 
-    if (! preg_match('/^[A-Z0-9\-_]{2,30}$/', $kodeBersih)) {
-        return redirect()->route('petugas.scan')
-            ->with('error', 'Format kode QR alat tidak valid.');
+        if (! preg_match('/^[A-Z0-9\-_]{2,30}$/', $kodeBersih)) {
+            return redirect()->route('petugas.scan')
+                ->with('error', 'Format kode QR alat tidak valid.');
+        }
+
+        $alat = Alat::find($kodeBersih);
+        if (! $alat) {
+            return redirect()->route('petugas.scan')
+                ->with('error', 'Alat dengan kode "' . $kodeBersih . '" tidak terdaftar.');
+        }
+
+        return redirect()->route('petugas.cek', $alat->kodeTerenkripsi());
     }
-
-    $alat = Alat::find($kodeBersih);
-    if (! $alat) {
-        return redirect()->route('petugas.scan')
-            ->with('error', 'Alat dengan kode "' . $kodeBersih . '" tidak terdaftar.');
-    }
-
-    // Redirect ke URL dengan kode alat yang sudah di-hash/enkripsi
-    return redirect()->route('petugas.cek', $alat->kodeTerenkripsi());
-}
 }
