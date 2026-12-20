@@ -7,6 +7,7 @@ use App\Models\RiwayatPengecekan;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
 use Mockery;
 use Psr\Log\LoggerInterface;
@@ -55,6 +56,43 @@ class GenerateRiwayatPengecekanHarianTest extends TestCase
         $this->artisan('riwayat-pengecekan:generate')->assertSuccessful();
 
         $this->assertSame(2, RiwayatPengecekan::query()->where('id_form_alat', $formAlat->id)->count());
+    }
+
+    public function test_it_marks_pending_riwayat_from_previous_wita_days_as_terlewati(): void
+    {
+        $this->travelTo(Carbon::parse('2026-12-20 00:00:00', 'Asia/Makassar'));
+
+        $kemarin = RiwayatPengecekan::factory()->tertunda()->create(['dibuat_pada' => Carbon::parse('2026-12-19 00:00:00', 'Asia/Makassar')]);
+        $tanpaTanggal = RiwayatPengecekan::factory()->tertunda()->create();
+        $tanpaTanggal->forceFill(['dibuat_pada' => null])->saveQuietly();
+        $sudahDicek = RiwayatPengecekan::factory()->bagus()->create(['dibuat_pada' => Carbon::parse('2026-12-19 00:00:00', 'Asia/Makassar')]);
+
+        $this->artisan('riwayat-pengecekan:generate')->assertSuccessful();
+
+        $this->assertSame('terlewati', $kemarin->fresh()->status);
+        $this->assertSame('terlewati', $tanpaTanggal->fresh()->status);
+        $this->assertSame('bagus', $sudahDicek->fresh()->status);
+    }
+
+    public function test_it_keeps_pending_riwayat_of_the_current_wita_day(): void
+    {
+        $this->travelTo(Carbon::parse('2026-12-20 15:00:00', 'Asia/Makassar'));
+
+        $hariIni = RiwayatPengecekan::factory()->tertunda()->create(['dibuat_pada' => Carbon::parse('2026-12-20 00:00:00', 'Asia/Makassar')]);
+
+        $this->artisan('riwayat-pengecekan:generate')->assertSuccessful();
+
+        $this->assertSame('tertunda', $hariIni->fresh()->status);
+    }
+
+    public function test_newly_generated_riwayat_stay_tertunda(): void
+    {
+        FormAlat::factory()->create();
+
+        $this->artisan('riwayat-pengecekan:generate')->assertSuccessful();
+
+        $this->assertSame(0, RiwayatPengecekan::query()->where('status', 'terlewati')->count());
+        $this->assertSame(1, RiwayatPengecekan::query()->where('status', 'tertunda')->count());
     }
 
     public function test_it_logs_the_start_and_finish_of_each_run(): void

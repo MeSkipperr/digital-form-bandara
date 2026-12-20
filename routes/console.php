@@ -1,5 +1,6 @@
 <?php
 
+use App\Console\Commands\GenerateRiwayatPengecekanHarian;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -15,5 +16,5 @@ $generateRiwayatPengecekan = Schedule::command('riwayat-pengecekan:generate')
 if (app()->isLocal()) {
     $generateRiwayatPengecekan->everyTenSeconds();
 } else {
-    $generateRiwayatPengecekan->dailyAt('00:00')->timezone('Asia/Makassar');
+    $generateRiwayatPengecekan->dailyAt('00:00')->timezone(GenerateRiwayatPengecekanHarian::ZONA_WAKTU);
 }
