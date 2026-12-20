@@ -30,7 +30,8 @@ class RiwayatPengecekanController extends Controller
             })
             ->when(filled($kategoriAktif), fn ($query) => $query->whereHas('formAlat.alat', fn ($query) => $query->where('id_kategori_alat', $kategoriAktif)))
             ->when(array_key_exists((string) $statusAktif, RiwayatPengecekan::DAFTAR_STATUS), fn ($query) => $query->where('status', $statusAktif))
-            ->orderByDesc('dicek_pada')
+            ->orderByRaw("CASE WHEN status = 'tertunda' THEN 0 ELSE 1 END")
+            ->orderByRaw('COALESCE(dicek_pada, dibuat_pada) DESC')
             ->orderByDesc('id')
             ->paginate(self::JUMLAH_PER_HALAMAN, pageName: 'halaman')
             ->withQueryString();

@@ -169,6 +169,22 @@ class RiwayatPengecekanControllerTest extends TestCase
         $this->get(route('admin.riwayat.index', ['cari' => 'made002']))->assertSee('catatan-beta')->assertDontSee('catatan-alfa');
     }
 
+    public function test_index_lists_pending_first_then_other_checks_from_newest_to_oldest(): void
+    {
+        $formLama = FormAlat::factory()->for(TemplateForm::factory()->create(['nama' => 'Form Lama']), 'templateForm')->create();
+        $formTerlewati = FormAlat::factory()->for(TemplateForm::factory()->create(['nama' => 'Form Terlewati']), 'templateForm')->create();
+        $formBaru = FormAlat::factory()->for(TemplateForm::factory()->create(['nama' => 'Form Baru']), 'templateForm')->create();
+        $formTertunda = FormAlat::factory()->for(TemplateForm::factory()->create(['nama' => 'Form Tertunda']), 'templateForm')->create();
+
+        RiwayatPengecekan::factory()->for($formLama, 'formAlat')->bagus()->create(['dicek_pada' => now()->subDays(3)]);
+        RiwayatPengecekan::factory()->for($formTerlewati, 'formAlat')->terlewati()->create(['dicek_pada' => null, 'dibuat_pada' => now()->subDays(2)]);
+        RiwayatPengecekan::factory()->for($formBaru, 'formAlat')->kurangBagus()->create(['dicek_pada' => now()->subDay()]);
+        RiwayatPengecekan::factory()->for($formTertunda, 'formAlat')->tertunda()->create(['dibuat_pada' => now()]);
+
+        $this->get(route('admin.riwayat.index'))
+            ->assertSeeInOrder(['Form Tertunda', 'Form Baru', 'Form Terlewati', 'Form Lama']);
+    }
+
     public function test_index_paginates(): void
     {
         RiwayatPengecekan::factory()->count(27)->create();
