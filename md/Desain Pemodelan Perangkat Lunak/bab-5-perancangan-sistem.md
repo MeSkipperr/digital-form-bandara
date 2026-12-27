@@ -248,78 +248,144 @@ Teknologi yang digunakan ditunjukkan pada Tabel 5.10.
 
 Rancangan antarmuka dibuat dalam dua bentuk, yaitu panel web berbasis sidebar untuk admin dan tampilan mobile untuk petugas. Rancangan mengikuti design system yang disusun di Figma (frame 00-design-system) dengan warna utama biru navy #1D4E89 dan teal #19A7A0, font Inter, radius sudut 12, dan grid 8 px. Rancangan diturunkan dari kebutuhan fungsional (KF-01 sampai KF-12) pada BAB II, use case dan activity diagram pada BAB IV, serta tabel dan relasi pada Subbab 5.1, sehingga setiap halaman pada subbab ini dapat ditelusuri ke satu atau lebih kebutuhan fungsional.
 
-```text
-5.3.1 Struktur/Navigasi Sistem
-```
+### 5.3.1 Struktur/Navigasi Sistem
 
-Struktur navigasi menunjukkan menu apa saja yang tersedia bagi setiap aktor dan bagaimana pengguna berpindah dari satu halaman ke halaman lain. Tanda ── menunjukkan perpindahan ke halaman lain, sedangkan (modal) dan (popup) menunjukkan jendela kecil yang muncul di atas halaman yang sama tanpa berpindah halaman.
+Struktur navigasi menunjukkan menu yang tersedia bagi setiap aktor dan cara pengguna berpindah dari satu halaman ke halaman lain. Struktur ini diturunkan dari use case diagram pada Gambar 4.5 dan Tabel 4.13, sehingga setiap halaman diberi label use case yang dilayaninya. Kotak bersudut menunjukkan halaman, panah tegas menunjukkan perpindahan ke halaman lain, sedangkan kotak bergaris putus-putus menunjukkan jendela atau popup yang muncul di atas halaman yang sama tanpa berpindah halaman. Belah ketupat menunjukkan pemeriksaan yang dilakukan sistem sebelum menentukan halaman tujuan. UC-07 Membuat Daftar Pemeriksaan Harian tidak memiliki halaman karena dijalankan oleh Penjadwal Sistem, tetapi hasilnya menentukan form yang dapat dibuka petugas setelah memindai QR.
 
 [Gambar 5.19 Struktur Navigasi Admin: sisipkan gambar]
 
-```text
-Login
-└── [Admin] Dasbor
-    ├── Alat (Daftar Alat) ── Detail Alat ── Kelola Form pada Alat ── Daftar Task pada Alat ── Tugas Form
-    │          │                   └── (modal) Ubah Informasi Alat, Unduh / Cetak QR
-    │          │                           └── (modal) Tambah Form, Lepas Form
-    │          └── (modal) Tambah Alat, Ubah Alat, Hapus Alat, Kelola Kategori
-    ├── Form (Template Form) ── Tugas Form
-    │          └── (modal) Tambah/Ubah Form + Gambar Panduan, Hapus Form, Kelola Kategori
-    │                      └── (modal) Tambah/Ubah/Hapus Task
-    ├── Pengguna ── (modal) Tambah Pengguna, Ubah Pengguna
-    ├── Riwayat ── (modal) Detail Riwayat Pengecekan
-    └── Keluar
+```mermaid
+flowchart TD
+  L["Login<br/>UC-01"]
+  D["Dasbor<br/>UC-12"]
+  A["Daftar Alat<br/>UC-04"]
+  DA["Detail Alat<br/>UC-04 (Unduh QR)"]
+  KF["Kelola Form pada Alat<br/>UC-06"]
+  DT["Daftar Task pada Alat<br/>UC-06 (lihat tugas)"]
+  F["Template Form<br/>UC-05"]
+  TF["Tugas Form<br/>UC-05 (poin uji)"]
+  P["Pengguna<br/>UC-02"]
+  R["Riwayat Pengecekan<br/>UC-11"]
+
+  L -->|"Masuk sebagai Admin"| D
+  D -->|"Sidebar: Alat"| A
+  D -->|"Sidebar: Form"| F
+  D -->|"Sidebar: Pengguna"| P
+  D -->|"Sidebar: Riwayat"| R
+  D -->|"Keluar"| L
+
+  A -->|"Detail"| DA
+  DA -->|"Lihat Semua Form"| KF
+  DA -->|"Detail form"| DT
+  KF -->|"Lihat"| DT
+  DT -->|"Kelola Task"| TF
+  F -->|"Detail"| TF
+
+  jA("jendela: Tambah, Ubah, Hapus Alat")
+  jK1("jendela: Kelola Kategori<br/>UC-03 extend UC-04")
+  jDA("jendela: Ubah Informasi Alat,<br/>Unduh / Cetak QR")
+  jKF("jendela: Pasang Form, Lepas Form")
+  jF("jendela: Tambah, Ubah, Hapus Template<br/>+ Gambar Panduan")
+  jK2("jendela: Kelola Kategori<br/>UC-03 extend UC-05")
+  jTF("jendela: Tambah, Ubah, Hapus Poin Uji")
+  jP("jendela: Tambah, Ubah Pengguna")
+  jR("jendela: Detail Riwayat Pengecekan")
+
+  A -.- jA
+  A -.- jK1
+  DA -.- jDA
+  KF -.- jKF
+  F -.- jF
+  F -.- jK2
+  TF -.- jTF
+  P -.- jP
+  R -.- jR
+
+  classDef halaman fill:#E8F1FB,stroke:#1D4E89,stroke-width:2px,color:#0B1F3A
+  classDef jendela fill:#F4F5F7,stroke:#8A94A6,stroke-width:1px,stroke-dasharray:5 4,color:#333333
+  class L,D,A,DA,KF,DT,F,TF,P,R halaman
+  class jA,jK1,jDA,jKF,jF,jK2,jTF,jP,jR jendela
 ```
 
 [Gambar 5.20 Struktur Navigasi Petugas: sisipkan gambar]
 
-```text
-Login
-└── [Petugas] Beranda (riwayat saya: Hari Ini / 30 Hari Terakhir)
-    ├── (modal) Detail Riwayat
-    ├── Scan QR
-    │    ├── [satu form terjadwal hari ini] Form Pengecekan ── (popup) Catatan ── Simpan ── Beranda
-    │    └── [lebih dari satu form terjadwal hari ini] Pilih Bagian ── Form Pengecekan ── (popup) Catatan ── Simpan ── Pilih Bagian
-    └── Keluar
+```mermaid
+flowchart TD
+  L["Login<br/>UC-01"]
+  B["Beranda Petugas<br/>UC-10"]
+  S["Scan QR<br/>UC-08a"]
+  C{"Hasil pemeriksaan QR<br/>dan jadwal hari ini<br/>(hasil UC-07)"}
+  PB["Pilih Bagian<br/>UC-08"]
+  FP["Form Pengecekan<br/>UC-08"]
+  AR[["Simpan dan arsipkan<br/>PDF + Google Drive<br/>UC-09"]]
+
+  L -->|"Masuk sebagai Petugas"| B
+  B -->|"Scan QR"| S
+  B -->|"Keluar"| L
+  S -->|"QR terbaca"| C
+  C -->|"QR tidak valid, alat tidak terdaftar,<br/>belum ada jadwal, form sudah<br/>dikerjakan atau terlewati"| S
+  C -->|"Satu form terjadwal"| FP
+  C -->|"Lebih dari satu form terjadwal"| PB
+  PB -->|"Isi Checklist"| FP
+  FP -->|"Simpan Checklist, isi catatan, Kirim"| AR
+  AR -->|"Alat dengan satu form"| B
+  AR -->|"Alat dengan lebih dari satu form"| PB
+
+  jB("jendela: Detail Riwayat<br/>filter Hari Ini / 30 Hari Terakhir")
+  pC("popup: Catatan")
+
+  B -.- jB
+  FP -.- pC
+
+  classDef halaman fill:#E8F1FB,stroke:#1D4E89,stroke-width:2px,color:#0B1F3A
+  classDef jendela fill:#F4F5F7,stroke:#8A94A6,stroke-width:1px,stroke-dasharray:5 4,color:#333333
+  classDef proses fill:#E6F6F5,stroke:#19A7A0,stroke-width:2px,color:#0B1F3A
+  class L,B,S,PB,FP halaman
+  class jB,pC jendela
+  class C,AR proses
 ```
 
-Setelah login, admin diarahkan ke Dasbor dan berpindah halaman melalui sidebar yang berisi menu Dasbor, Alat, Form, Pengguna, dan Riwayat. Dari menu Alat, admin membuka Detail Alat, lalu Kelola Form pada Alat dan Daftar Task pada Alat. Tombol Kelola Task pada halaman tersebut membuka halaman Tugas Form yang sama dengan yang dibuka dari menu Form. Menu Form menampilkan template form dan membuka halaman Tugas Form melalui tombol Detail. Kelola Kategori tersedia sebagai modal pada halaman Alat dan Form. Menu Pengguna dan Riwayat memakai modal untuk tambah/ubah dan detail. Petugas diarahkan ke Beranda yang menampilkan riwayat pemeriksaan sendiri dengan filter Hari Ini / 30 Hari Terakhir, dan memulai pemeriksaan melalui tombol Scan QR. Halaman Pilih Bagian dibuka lebih dahulu bila alat memiliki lebih dari satu form terjadwal hari ini, sedangkan alat dengan satu form langsung membuka Form Pengecekan. Scan ditolak bila alat belum memiliki jadwal hari ini, atau form sudah dikerjakan atau terlewati. Catatan diisi melalui popup setelah semua poin uji dijawab. Tombol Keluar tersedia bagi kedua aktor.
+Setelah login (UC-01), admin diarahkan ke Dasbor (UC-12) dan berpindah halaman melalui sidebar yang berisi menu Dasbor, Alat, Form, Pengguna, dan Riwayat. Sidebar tampil di semua halaman admin, sehingga setiap menu dan tombol Keluar dapat dibuka dari halaman mana pun. Menu Alat membuka Daftar Alat (UC-04), lalu Detail Alat untuk mengubah informasi alat dan mengunduh kode QR. Dari Detail Alat, admin membuka Kelola Form pada Alat untuk memasang dan melepas form (UC-06), kemudian Daftar Task pada Alat untuk melihat poin uji form yang terpasang. Tombol Kelola Task pada halaman tersebut membuka halaman Tugas Form, yaitu halaman yang sama dengan yang dibuka melalui tombol Detail pada menu Form (UC-05). Jendela Kelola Kategori (UC-03) tersedia pada halaman Daftar Alat dan Template Form, sesuai relasi extend UC-03 terhadap UC-04 dan UC-05. Menu Pengguna (UC-02) memakai jendela untuk tambah dan ubah akun, sedangkan menu Riwayat (UC-11) memakai jendela untuk detail riwayat pengecekan.
+
+Petugas diarahkan ke Beranda yang menampilkan riwayat pemeriksaan miliknya dengan filter Hari Ini dan 30 Hari Terakhir (UC-10). Pemeriksaan alat (UC-08) dimulai dari tombol Scan QR (UC-08a). Setelah QR terbaca, sistem memeriksa format kode, keberadaan alat, dan daftar pemeriksaan hari ini yang dibuat Penjadwal Sistem (UC-07). Bila alat tidak terdaftar, belum memiliki jadwal hari ini, atau form-nya sudah dikerjakan atau terlewati, petugas dikembalikan ke halaman Scan QR beserta pesan galat. Alat dengan satu form terjadwal langsung membuka Form Pengecekan, sedangkan alat dengan lebih dari satu form membuka halaman Pilih Bagian lebih dahulu. Catatan diisi melalui popup setelah semua poin uji dijawab. Setelah petugas menekan Kirim, sistem menyimpan checklist dan menjalankan UC-09 untuk membuat PDF dan mengunggahnya ke Google Drive tanpa halaman tersendiri. Petugas kemudian kembali ke Beranda, atau ke Pilih Bagian bila alat masih memiliki form lain hari ini. Tombol Keluar tersedia bagi kedua aktor.
 
 Perbedaan menu berdasarkan aktor ditunjukkan pada Tabel 5.11.
 
 **Tabel 5.11 Perbedaan Menu Berdasarkan Aktor**
 
-| Menu / halaman | Admin | Petugas | Keterangan |
-| --- | --- | --- | --- |
-| Login dan Keluar | Ya | Ya | Satu halaman login untuk kedua aktor. Halaman tujuan ditentukan oleh peran |
-| Dasbor | Ya | - | Ringkasan status alat, form per hari, progres hari ini, dan pengguna aktif |
-| Alat (daftar, detail, form pada alat) | Ya | - | Mengelola alat, kode QR, dan pemasangan form |
-| Form (template dan tugas) | Ya | - | Mengelola template form, gambar panduan, dan poin uji |
-| Pengguna | Ya | - | Mengelola akun admin dan petugas |
-| Riwayat | Ya (seluruh riwayat) | - | Menelusuri hasil pemeriksaan semua petugas |
-| Beranda | - | Ya (riwayat sendiri) | Riwayat pemeriksaan milik petugas yang login |
-| Scan QR, Pilih Bagian, Form Pengecekan | - | Ya | Alur pemeriksaan alat |
+| Menu / halaman | Admin | Petugas | Use case | Keterangan |
+| --- | --- | --- | --- | --- |
+| Login dan Keluar | Ya | Ya | UC-01 | Satu halaman login untuk kedua aktor. Halaman tujuan ditentukan oleh peran |
+| Dasbor | Ya | - | UC-12 | Ringkasan status alat, form per hari, progres hari ini, dan pengguna aktif |
+| Alat (daftar dan detail) | Ya | - | UC-04, UC-03 | Mengelola alat, kategori, dan kode QR |
+| Form pada alat (kelola form dan daftar task) | Ya | - | UC-06 | Memasang dan melepas form serta melihat poin uji form terpasang |
+| Form (template dan tugas) | Ya | - | UC-05, UC-03 | Mengelola template form, kategori, gambar panduan, dan poin uji |
+| Pengguna | Ya | - | UC-02 | Mengelola akun admin dan petugas |
+| Riwayat | Ya (seluruh riwayat) | - | UC-11 | Menelusuri hasil pemeriksaan semua petugas |
+| Beranda | - | Ya (riwayat sendiri) | UC-10 | Riwayat pemeriksaan milik petugas yang login |
+| Scan QR, Pilih Bagian, Form Pengecekan | - | Ya | UC-08, UC-08a, UC-09 | Alur pemeriksaan alat dan pengarsipan hasil |
+| Tidak ada halaman | - | - | UC-07 | Dijalankan Penjadwal Sistem; hasilnya dipakai pada alur Scan QR |
 
 Hubungan antarhalaman beserta rute yang dipakai ditunjukkan pada Tabel 5.12.
 
 **Tabel 5.12 Hubungan Antarhalaman**
 
-| Dari halaman | Aksi pengguna | Ke halaman | Rute |
-| --- | --- | --- | --- |
-| Login | Menekan Masuk (admin) | Dasbor | admin.dasbor |
-| Login | Menekan Masuk (petugas) | Beranda Petugas | petugas.beranda |
-| Dasbor | Memilih menu Alat / tautan Alat › | Daftar Alat | admin.alat.index |
-| Daftar Alat | Memilih Detail pada menu aksi | Detail Alat | admin.alat.show |
-| Detail Alat | Menekan Lihat Semua Form | Kelola Form pada Alat | admin.alat.form.index |
-| Detail Alat / Kelola Form pada Alat | Menekan Detail / Lihat | Daftar Task pada Alat | admin.alat.form.task |
-| Daftar Task pada Alat | Menekan Kelola Task | Tugas Form | admin.form.tugas.index |
-| Menu Form | Menekan Detail pada kartu form | Tugas Form | admin.form.tugas.index |
-| Menu Pengguna | Menekan Tambah Pengguna / Ubah | Modal form pengguna | admin.pengguna.store / update |
-| Menu Riwayat | Menekan Detail | Modal Detail Riwayat Pengecekan | admin.riwayat.index |
-| Beranda Petugas | Menekan Scan QR | Scan QR | petugas.scan |
-| Scan QR | Kode QR terbaca | Pilih Bagian (alat dengan lebih dari satu form hari ini) atau Form Pengecekan | petugas.scan.proses, petugas.cek, petugas.form |
-| Pilih Bagian | Menekan Isi Checklist | Form Pengecekan | petugas.form |
-| Form Pengecekan | Menekan Simpan Checklist, mengisi catatan, menekan Kirim | Beranda Petugas (atau Pilih Bagian bila alat punya lebih dari satu form hari ini) | petugas.simpan |
+| Dari halaman | Aksi pengguna | Ke halaman | Rute | Use case |
+| --- | --- | --- | --- | --- |
+| Login | Menekan Masuk (admin) | Dasbor | admin.dasbor | UC-01, UC-12 |
+| Login | Menekan Masuk (petugas) | Beranda Petugas | petugas.beranda | UC-01, UC-10 |
+| Dasbor | Memilih menu Alat / tautan Alat › | Daftar Alat | admin.alat.index | UC-04 |
+| Daftar Alat | Memilih Detail pada menu aksi | Detail Alat | admin.alat.show | UC-04 |
+| Detail Alat | Menekan Lihat Semua Form | Kelola Form pada Alat | admin.alat.form.index | UC-06 |
+| Detail Alat / Kelola Form pada Alat | Menekan Detail / Lihat | Daftar Task pada Alat | admin.alat.form.task | UC-06 |
+| Daftar Task pada Alat | Menekan Kelola Task | Tugas Form | admin.form.tugas.index | UC-05 |
+| Menu Form | Menekan Detail pada kartu form | Tugas Form | admin.form.tugas.index | UC-05 |
+| Menu Pengguna | Menekan Tambah Pengguna / Ubah | Jendela form pengguna | admin.pengguna.store / update | UC-02 |
+| Menu Riwayat | Menekan Detail | Jendela Detail Riwayat Pengecekan | admin.riwayat.index | UC-11 |
+| Beranda Petugas | Menekan Scan QR | Scan QR | petugas.scan | UC-08a |
+| Scan QR | Kode QR terbaca | Pilih Bagian (alat dengan lebih dari satu form hari ini) atau Form Pengecekan | petugas.scan.proses, petugas.cek, petugas.form | UC-08a, UC-08 |
+| Pilih Bagian | Menekan Isi Checklist | Form Pengecekan | petugas.form | UC-08 |
+| Form Pengecekan | Menekan Simpan Checklist, mengisi catatan, menekan Kirim | Beranda Petugas (atau Pilih Bagian bila alat punya lebih dari satu form hari ini) | petugas.simpan | UC-08, UC-09 |
 
 ### 5.3.2 Rancangan Halaman
 
