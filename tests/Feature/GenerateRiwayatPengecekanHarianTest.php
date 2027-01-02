@@ -48,14 +48,57 @@ class GenerateRiwayatPengecekanHarianTest extends TestCase
         $this->assertDatabaseHas('riwayat_pengecekan', ['id_form_alat' => $formAlat->id]);
     }
 
-    public function test_each_run_adds_a_new_set_of_pending_riwayat(): void
+    public function test_a_second_run_on_the_same_wita_day_adds_only_the_missing_riwayat(): void
     {
+        $this->travelTo(Carbon::parse('2026-12-20 00:00:00', 'Asia/Makassar'));
+        $lama = FormAlat::factory()->create();
+        $this->artisan('riwayat-pengecekan:generate')->assertSuccessful();
+
+        $this->travelTo(Carbon::parse('2026-12-20 15:00:00', 'Asia/Makassar'));
+        $baru = FormAlat::factory()->create();
+        $this->artisan('riwayat-pengecekan:generate')->assertSuccessful();
+
+        $this->assertSame(1, $lama->riwayatPengecekan()->count());
+        $this->assertSame(1, $baru->riwayatPengecekan()->count());
+    }
+
+    public function test_the_next_wita_day_gets_a_new_set_of_riwayat(): void
+    {
+        $this->travelTo(Carbon::parse('2026-12-20 00:00:00', 'Asia/Makassar'));
+        $formAlat = FormAlat::factory()->create();
+        $this->artisan('riwayat-pengecekan:generate')->assertSuccessful();
+
+        $this->travelTo(Carbon::parse('2026-12-21 00:00:00', 'Asia/Makassar'));
+        $this->artisan('riwayat-pengecekan:generate')->assertSuccessful();
+
+        $this->assertSame(['terlewati', 'tertunda'], $formAlat->riwayatPengecekan()->orderBy('id')->pluck('status')->all());
+    }
+
+    public function test_local_simulation_treats_every_run_as_a_new_day(): void
+    {
+        $this->app['env'] = 'local';
+        config(['app.simulasi_hari_riwayat' => true]);
         $formAlat = FormAlat::factory()->create();
 
         $this->artisan('riwayat-pengecekan:generate')->assertSuccessful();
+        $this->travel(10)->seconds();
         $this->artisan('riwayat-pengecekan:generate')->assertSuccessful();
 
-        $this->assertSame(2, RiwayatPengecekan::query()->where('id_form_alat', $formAlat->id)->count());
+        $this->assertSame(['terlewati', 'tertunda'], $formAlat->riwayatPengecekan()->orderBy('id')->pluck('status')->all());
+    }
+
+    public function test_local_without_the_simulation_follows_the_real_day(): void
+    {
+        $this->travelTo(Carbon::parse('2026-12-20 15:00:00', 'Asia/Makassar'));
+        $this->app['env'] = 'local';
+        config(['app.simulasi_hari_riwayat' => false]);
+        $formAlat = FormAlat::factory()->create();
+
+        $this->artisan('riwayat-pengecekan:generate')->assertSuccessful();
+        $this->travel(10)->seconds();
+        $this->artisan('riwayat-pengecekan:generate')->assertSuccessful();
+
+        $this->assertSame(['tertunda'], $formAlat->riwayatPengecekan()->pluck('status')->all());
     }
 
     public function test_it_marks_pending_riwayat_from_previous_wita_days_as_terlewati(): void

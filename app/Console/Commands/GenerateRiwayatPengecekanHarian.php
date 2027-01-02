@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Log;
 use Throwable;
 
 #[Signature('riwayat-pengecekan:generate')]
-#[Description('Tandai riwayat tertunda hari sebelumnya sebagai terlewati, lalu buat riwayat tertunda untuk setiap form alat')]
+#[Description('Tandai riwayat tertunda hari sebelumnya sebagai terlewati, lalu buat riwayat tertunda untuk form alat yang belum punya hari ini')]
 class GenerateRiwayatPengecekanHarian extends Command
 {
     /**
@@ -43,6 +43,10 @@ class GenerateRiwayatPengecekanHarian extends Command
 
             FormAlat::query()
                 ->terpasang()
+                ->unless(self::simulasiHari(), fn (Builder $query) => $query->whereDoesntHave(
+                    'riwayatPengecekan',
+                    fn (Builder $query) => $query->where('dibuat_pada', '>=', $this->awalHariBerjalan()),
+                ))
                 ->select('id')
                 ->chunkById(self::UKURAN_CHUNK, function (Collection $daftarFormAlat) use (&$jumlahDibuat): void {
                     RiwayatPengecekan::query()->insert(
@@ -78,6 +82,15 @@ class GenerateRiwayatPengecekanHarian extends Command
     }
 
     /**
+     * Whether every run counts as a new day, for trying the daily cycle on a developer machine. It is opt-in and never
+     * applies outside local, so a wrong APP_ENV alone cannot expire the forms of the running day.
+     */
+    public static function simulasiHari(): bool
+    {
+        return app()->isLocal() && config('app.simulasi_hari_riwayat');
+    }
+
+    /**
      * Mark every `tertunda` riwayat generated before the current day as `terlewati`. Old pending rows without
      * `dibuat_pada` come from before that column existed, so they are past too.
      */
@@ -92,12 +105,12 @@ class GenerateRiwayatPengecekanHarian extends Command
     }
 
     /**
-     * Start of the current day in WITA, in the app timezone the database stores. Locally the schedule simulates a
-     * new day on every run, so every earlier batch counts as past.
+     * Start of the current day in WITA, in the app timezone the database stores. While simulating days, every earlier
+     * batch counts as past.
      */
     protected function awalHariBerjalan(): Carbon
     {
-        if (app()->isLocal()) {
+        if (self::simulasiHari()) {
             return now();
         }
 

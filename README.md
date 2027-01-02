@@ -1,58 +1,254 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Digital Form Bandara
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+A web application for digital inspection checklists of airport security equipment (X-Ray, ETD, HHMD, WTMD), built with Laravel 13, Tailwind CSS 4 and Vite.
 
-## About Laravel
+- **Admins** manage equipment, form templates, checklist tasks and users, and review the inspection history.
+- **Officers** (*petugas*) scan the QR code on a device, fill in its checklist, and the result is saved as a PDF report (optionally uploaded to Google Drive).
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Requirements
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+| Tool | Version | Notes |
+| ---- | ------- | ----- |
+| PHP | 8.4.1 or newer | Extensions: `mbstring`, `xml`, `dom`, `curl`, `pdo_mysql`. `pdo_sqlite` is needed to run the tests. `gd` is recommended so PDF reports can include non-JPEG images. |
+| Composer | 2.x | |
+| Node.js | 22.12 or newer | Includes npm. |
+| MySQL or MariaDB | MySQL 8 / MariaDB 10.6+ | Required to import the sample data. |
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## Installation
 
-## Learning Laravel
+Run all commands from the project root.
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
-
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+### 1. Install dependencies
 
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+composer install
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+```bash
+npm install
+```
 
-## Contributing
+### 2. Create the environment file
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+```bash
+cp .env.example .env
+```
 
-## Code of Conduct
+```bash
+php artisan key:generate
+```
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+### 3. Configure `.env`
 
-## Security Vulnerabilities
+Change these values:
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+```env
+APP_NAME="Digital Form Bandara"
+APP_ENV=local
+APP_URL=http://localhost:8000
+APP_TIMEZONE=Asia/Makassar
 
-## License
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=digital_form_bandara
+DB_USERNAME=root
+DB_PASSWORD=your-database-password
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+SESSION_DRIVER=file
+QUEUE_CONNECTION=sync
+
+# Leave empty if you import the sample data
+HASH_PASSWORD_KEY=
+```
+
+> [!IMPORTANT]
+> Keep `SESSION_DRIVER=file` and `QUEUE_CONNECTION=sync`, the defaults in `.env.example`. The project has no `sessions` or `jobs` table, so the `database` driver causes errors.
+
+`HASH_PASSWORD_KEY` is a secret mixed into every password hash. For a real deployment, generate one **before creating any users**:
+
+```bash
+php -r "echo bin2hex(random_bytes(32)), PHP_EOL;"
+```
+
+Changing it later makes all existing passwords invalid.
+
+### 4. Set up the database
+
+Create the database:
+
+```bash
+mysql -u root -p -e "CREATE DATABASE digital_form_bandara CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+```
+
+Create the tables:
+
+```bash
+php artisan migrate
+```
+
+Then choose **one** of the following options.
+
+#### Option A: Import the sample data
+
+```bash
+mysql -u root -p digital_form_bandara < database/dummy-data.sql
+```
+
+You can also import `database/dummy-data.sql` with phpMyAdmin or any other database client.
+
+> [!WARNING]
+> The import **deletes all existing data** in the application tables. Never run it on a production database.
+
+Sample accounts (the password for all of them is `password`):
+
+| Username | Role |
+| -------- | ---- |
+| `GEDE-001`, `NAND-001`, `RINA-001` | Admin |
+| `AGUS-001`, `BAYU-001`, `CITR-001` (and more, see the top of the SQL file) | Officer |
+
+#### Option B: Start empty and create the first admin
+
+Replace the username, name and password with your own:
+
+```bash
+php artisan tinker --execute 'App\Models\Pengguna::create(["id" => "ADMIN-001", "nama" => "Administrator", "peran" => "admin", "kata_sandi_hash" => "change-this-password"]);'
+```
+
+The password is hashed automatically. Do not use `php artisan db:seed`; the default seeder does not match this application's tables.
+
+### 5. Link storage and build the assets
+
+The storage link makes form images accessible from the browser. PDF reports are private: admins download them from the inspection history.
+
+```bash
+php artisan storage:link
+```
+
+```bash
+npm run build
+```
+
+## Running the application
+
+### Development
+
+Start the web server, Vite, the queue listener and the log viewer with one command:
+
+```bash
+composer run dev
+```
+
+Open <http://localhost:8000> and log in.
+
+If that command does not work on your system (for example on native Windows, which lacks the `pcntl` extension), run these in two separate terminals instead:
+
+```bash
+php artisan serve
+```
+
+```bash
+npm run dev
+```
+
+### Daily inspection records
+
+Officers can only fill in a form that has a pending (`tertunda`) inspection record. The following command marks old pending records as missed (`terlewati`) and creates a new pending record for every form assigned to a device:
+
+```bash
+php artisan riwayat-pengecekan:generate
+```
+
+To run it automatically, start the scheduler in another terminal (`composer run dev` does **not** start it):
+
+```bash
+php artisan schedule:work
+```
+
+The behaviour depends on `APP_ENV`:
+
+The scheduler runs it daily at 00:00 WITA (`Asia/Makassar`), and only records created before today are marked as missed. Running it again on the same day is safe: it only adds records for forms that do not have one yet, such as a form assigned after midnight. The command writes its log to `storage/logs/`.
+
+To try the daily cycle without waiting, set `RIWAYAT_SIMULASI_HARI=true` together with `APP_ENV=local`. The scheduler then runs every 10 seconds and treats each run as a new day, so **all** earlier pending records are marked as missed. It has no effect outside `local`.
+
+### Access from a phone on the same network
+
+Build the assets and serve on all network interfaces (do not run `npm run dev` at the same time):
+
+```bash
+npm run build
+```
+
+```bash
+php artisan serve --host=0.0.0.0 --port=8000
+```
+
+Then open `http://<your-computer-ip>:8000` on the phone.
+
+- Browsers only allow the live camera scanner on `localhost` or HTTPS. Over plain HTTP, use the photo option on the scan page instead.
+- The scan page loads some libraries from public CDNs, so the phone needs internet access.
+- With WSL2, you also need to forward the port from Windows or enable mirrored networking.
+
+## Google Drive upload (optional)
+
+To upload PDF reports to Google Drive, enable the Google Drive API in a Google Cloud project, create an OAuth client, obtain a refresh token with Drive access, and fill in:
+
+```env
+GOOGLE_DRIVE_FOLDER_ID=
+GOOGLE_DRIVE_CLIENT_ID=
+GOOGLE_DRIVE_CLIENT_SECRET=
+GOOGLE_DRIVE_REFRESH_TOKEN=
+```
+
+Without these values the inspection is still saved and the PDF is stored in `storage/app/private/laporan-pdf/`, but the officer sees a warning that the upload failed.
+
+## Running tests
+
+Tests use an in-memory SQLite database, so they do not touch your MySQL data.
+
+```bash
+php artisan test
+```
+
+## Production deployment
+
+Set `APP_ENV=production` and `APP_DEBUG=false` in `.env`, point the web server's document root to the `public/` directory, make `storage/` and `bootstrap/cache/` writable, then run:
+
+```bash
+composer install --no-dev --optimize-autoloader
+```
+
+```bash
+npm install && npm run build
+```
+
+```bash
+php artisan migrate --force
+```
+
+```bash
+php artisan storage:link
+```
+
+Add this cron entry so the scheduler runs:
+
+```bash
+* * * * * cd /path/to/digital-form-bandara && php artisan schedule:run >> /dev/null 2>&1
+```
+
+> [!IMPORTANT]
+> Earlier versions stored PDF reports in the public folder. If `storage/app/public/laporan-pdf/` exists, move it so the reports are no longer downloadable without logging in:
+>
+> ```bash
+> mkdir -p storage/app/private/laporan-pdf && mv storage/app/public/laporan-pdf/*.pdf storage/app/private/laporan-pdf/
+> ```
+
+## Troubleshooting
+
+| Problem | Solution |
+| ------- | -------- |
+| `Table '...sessions' doesn't exist` | Set `SESSION_DRIVER=file` in `.env`. |
+| `Unable to locate file in Vite manifest` | Run `npm run build`, or keep `npm run dev` running. |
+| Form images do not appear | Run `php artisan storage:link`. |
+| Sample accounts cannot log in | Make sure `HASH_PASSWORD_KEY` is empty. |
+| Changes in `.env` have no effect | Run `php artisan config:clear`. |

@@ -8,15 +8,13 @@ use App\Http\Controllers\Admin\PenggunaController;
 use App\Http\Controllers\Admin\RiwayatPengecekanController;
 use App\Http\Controllers\Admin\TemplateFormController;
 use App\Http\Controllers\Admin\TugasController;
-use App\Http\Controllers\PetugasController;
 use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\PetugasController;
 use Illuminate\Support\Facades\Route;
 
 // Halaman Login
 Route::get('/', [LoginController::class, 'showLogin'])->name('login');
-Route::post('/login', [LoginController::class, 'login'])
-    ->middleware('throttle:5,1')
-    ->name('login.post');
+Route::post('/login', [LoginController::class, 'login'])->name('login.post');
 Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
 
 // Rute Petugas
@@ -58,4 +56,5 @@ Route::middleware(['auth', 'cek.aktif', 'peran:admin'])->prefix('admin')->name('
     Route::put('/kategori-alat/{kategoriAlat}', [KategoriAlatController::class, 'update'])->name('kategori-alat.update');
     Route::delete('/kategori-alat/{kategoriAlat}', [KategoriAlatController::class, 'destroy'])->name('kategori-alat.destroy');
     Route::get('/riwayat', [RiwayatPengecekanController::class, 'index'])->name('riwayat.index');
+    Route::get('/riwayat/{riwayat}/pdf', [RiwayatPengecekanController::class, 'unduhPdf'])->name('riwayat.pdf');
 });

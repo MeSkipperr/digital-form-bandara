@@ -69,6 +69,18 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Daily Inspection Simulation
+    |--------------------------------------------------------------------------
+    |
+    | Local only: generate the daily inspection records every ten seconds, each
+    | run counting as a new day, to try the daily cycle without waiting.
+    |
+    */
+
+    'simulasi_hari_riwayat' => (bool) env('RIWAYAT_SIMULASI_HARI', false),
+
+    /*
+    |--------------------------------------------------------------------------
     | Application Locale Configuration
     |--------------------------------------------------------------------------
     |

@@ -52,8 +52,58 @@ class RiwayatPengecekanControllerTest extends TestCase
 
         $this->get(route('admin.riwayat.index'))
             ->assertOk()
-            ->assertSee(Storage::disk('public')->url('template-form/ETD.jpeg'))
+            ->assertSee('src="/storage/template-form/ETD.jpeg"', false)
             ->assertDontSeeText('Belum ada gambar form.');
+    }
+
+    public function test_detail_links_to_the_pdf_report_only_when_one_is_stored(): void
+    {
+        Storage::fake('local');
+        $punyaPdf = RiwayatPengecekan::factory()->bagus()->create();
+        $tanpaPdf = RiwayatPengecekan::factory()->bagus()->create();
+        Storage::disk('local')->put("laporan-pdf/2026-11-14_09-20_XRAY-01_{$punyaPdf->kode()}.pdf", 'pdf');
+
+        $this->get(route('admin.riwayat.index'))
+            ->assertOk()
+            ->assertSee(route('admin.riwayat.pdf', $punyaPdf))
+            ->assertDontSee(route('admin.riwayat.pdf', $tanpaPdf));
+    }
+
+    public function test_admin_downloads_the_pdf_report_of_a_riwayat(): void
+    {
+        Storage::fake('local');
+        $riwayat = RiwayatPengecekan::factory()->bagus()->create();
+        $namaFile = "2026-11-14_09-20_XRAY-01_{$riwayat->kode()}.pdf";
+        Storage::disk('local')->put("laporan-pdf/{$namaFile}", 'pdf');
+
+        $this->get(route('admin.riwayat.pdf', $riwayat))
+            ->assertOk()
+            ->assertDownload($namaFile);
+    }
+
+    public function test_pdf_download_returns_404_when_there_is_no_report(): void
+    {
+        Storage::fake('local');
+        $riwayat = RiwayatPengecekan::factory()->bagus()->create();
+
+        $this->get(route('admin.riwayat.pdf', $riwayat))->assertNotFound();
+    }
+
+    public function test_petugas_cannot_download_a_pdf_report(): void
+    {
+        $riwayat = RiwayatPengecekan::factory()->bagus()->create();
+
+        $this->actingAs(Pengguna::factory()->create())
+            ->get(route('admin.riwayat.pdf', $riwayat))
+            ->assertForbidden();
+    }
+
+    public function test_guest_cannot_download_a_pdf_report(): void
+    {
+        $riwayat = RiwayatPengecekan::factory()->bagus()->create();
+        auth()->logout();
+
+        $this->get(route('admin.riwayat.pdf', $riwayat))->assertRedirect(route('login'));
     }
 
     public function test_detail_links_to_the_drive_url(): void

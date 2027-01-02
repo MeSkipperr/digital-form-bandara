@@ -7,6 +7,8 @@ use App\Models\KategoriAlat;
 use App\Models\RiwayatPengecekan;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class RiwayatPengecekanController extends Controller
 {
@@ -42,6 +44,19 @@ class RiwayatPengecekanController extends Controller
             'daftarKategori' => KategoriAlat::query()->orderBy('id')->pluck('nama', 'id')->all(),
             'kategoriAktif' => $kategoriAktif,
             'statusAktif' => $statusAktif,
+            'daftarPdf' => Storage::disk('local')->files(RiwayatPengecekan::FOLDER_PDF),
         ]);
+    }
+
+    /**
+     * Download the PDF report of one inspection. The reports are private, so this is the only way to get them.
+     */
+    public function unduhPdf(RiwayatPengecekan $riwayat): StreamedResponse
+    {
+        $path = $riwayat->pathPdf();
+
+        abort_if($path === null, 404);
+
+        return Storage::disk('local')->download($path);
     }
 }

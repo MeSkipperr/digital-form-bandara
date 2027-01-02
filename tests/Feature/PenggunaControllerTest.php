@@ -211,4 +211,32 @@ class PenggunaControllerTest extends TestCase
             ->assertSee('action="'.route('admin.pengguna.store').'"', false)
             ->assertSee('name="_form" value="tambah-pengguna"', false);
     }
+
+    public function test_admin_cannot_demote_their_own_account(): void
+    {
+        $this->put(route('admin.pengguna.update', 'admin-uji'), ['id' => 'admin-uji', 'nama' => 'Admin', 'peran' => 'petugas', 'aktif' => '1'])
+            ->assertSessionHasErrors(['peran' => 'Anda tidak bisa mengubah peran akun sendiri.']);
+
+        $this->assertSame('admin', Pengguna::find('admin-uji')->peran);
+    }
+
+    public function test_admin_cannot_deactivate_their_own_account(): void
+    {
+        $this->put(route('admin.pengguna.update', 'admin-uji'), ['id' => 'admin-uji', 'nama' => 'Admin', 'peran' => 'admin', 'aktif' => '0'])
+            ->assertSessionHasErrors(['aktif' => 'Anda tidak bisa menonaktifkan akun sendiri.']);
+
+        $this->assertTrue(Pengguna::find('admin-uji')->aktif);
+    }
+
+    public function test_admin_can_demote_and_deactivate_another_admin(): void
+    {
+        Pengguna::factory()->admin()->create(['id' => 'admin-lain']);
+
+        $this->put(route('admin.pengguna.update', 'admin-lain'), ['id' => 'admin-lain', 'nama' => 'Admin Lain', 'peran' => 'petugas', 'aktif' => '0'])
+            ->assertSessionHasNoErrors();
+
+        $pengguna = Pengguna::find('admin-lain');
+        $this->assertSame('petugas', $pengguna->peran);
+        $this->assertFalse($pengguna->aktif);
+    }
 }

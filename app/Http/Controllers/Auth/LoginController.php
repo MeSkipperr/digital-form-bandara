@@ -25,23 +25,28 @@ class LoginController extends Controller
     public function login(Request $request)
     {
         $validated = $request->validate([
-            'id'       => ['required', 'string', 'max:50'],
+            'id' => ['required', 'string', 'max:50'],
             'password' => ['required', 'string', 'max:100'],
         ], [
-            'id.required'       => 'Nama pengguna wajib diisi.',
+            'id.required' => 'Nama pengguna wajib diisi.',
             'password.required' => 'Kata sandi wajib diisi.',
         ]);
 
         $idBersih = trim($validated['id']);
-        $throttleKey = Str::lower($idBersih) . '|' . $request->ip();
+        $throttleKey = Str::lower($idBersih).'|'.$request->ip();
 
-        // Maksimal 5 kali percobaan gagal dalam 60 detik
-        if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
-            $detik = RateLimiter::availableIn($throttleKey);
+        // Maksimal 5 kali gagal per akun dan 30 kali gagal per IP dalam 60 detik. Login yang berhasil tidak
+        // dihitung, karena banyak petugas bisa berbagi satu IP.
+        $throttleKeyIp = 'login-ip|'.$request->ip();
 
-            return back()->withErrors([
-                'id' => "Terlalu banyak percobaan login. Coba lagi dalam {$detik} detik.",
-            ])->onlyInput('id');
+        foreach ([$throttleKey => 5, $throttleKeyIp => 30] as $kunci => $batas) {
+            if (RateLimiter::tooManyAttempts($kunci, $batas)) {
+                $detik = RateLimiter::availableIn($kunci);
+
+                return back()->withErrors([
+                    'id' => "Terlalu banyak percobaan login. Coba lagi dalam {$detik} detik.",
+                ])->onlyInput('id');
+            }
         }
 
         // 1. Cari user aktif berdasarkan ID
@@ -53,7 +58,7 @@ class LoginController extends Controller
         if ($pengguna && $pengguna->cocokKataSandi($validated['password'])) {
             RateLimiter::clear($throttleKey);
 
-            Auth::login($pengguna, $request->boolean('remember'));
+            Auth::login($pengguna);
             $request->session()->regenerate();
 
             if ($pengguna->peran === 'admin') {
@@ -65,6 +70,7 @@ class LoginController extends Controller
 
         // Catat percobaan gagal selama 60 detik
         RateLimiter::hit($throttleKey, 60);
+        RateLimiter::hit($throttleKeyIp, 60);
 
         return back()->withErrors([
             'id' => 'Nama pengguna salah, kata sandi tidak cocok, atau akun nonaktif.',

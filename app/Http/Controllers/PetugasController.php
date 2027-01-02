@@ -5,16 +5,15 @@ namespace App\Http\Controllers;
 use App\Models\Alat;
 use App\Models\FormAlat;
 use App\Models\RiwayatPengecekan;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 use App\Services\GoogleDriveService;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Contracts\Encryption\DecryptException;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Facades\Crypt;
-use Illuminate\Contracts\Encryption\DecryptException;
-
 
 class PetugasController extends Controller
 {
@@ -53,8 +52,8 @@ class PetugasController extends Controller
     private function hitungPunyaBanyakForm(string $idAlat): bool
     {
         $jumlahForm = RiwayatPengecekan::whereHas('formAlat', function ($q) use ($idAlat) {
-                $q->where('id_alat', $idAlat);
-            })
+            $q->where('id_alat', $idAlat);
+        })
             ->whereDate('dibuat_pada', today())
             ->distinct('id_form_alat')
             ->count('id_form_alat');
@@ -149,7 +148,7 @@ class PetugasController extends Controller
 
         if (! $riwayat) {
             return redirect()->route('petugas.scan')
-                ->with('error', 'Form ' . $formAlat->templateForm->nama . ' belum memiliki jadwal pengecekan hari ini.');
+                ->with('error', 'Form '.$formAlat->templateForm->nama.' belum memiliki jadwal pengecekan hari ini.');
         }
 
         if ($riwayat->status !== 'tertunda') {
@@ -166,12 +165,12 @@ class PetugasController extends Controller
         }
 
         return view('petugas.form-pengecekan', [
-            'formAlat'        => $formAlat,
-            'alat'            => $alat,
-            'template'        => $formAlat->templateForm,
-            'daftarTugas'     => $formAlat->templateForm->tugas,
+            'formAlat' => $formAlat,
+            'alat' => $alat,
+            'template' => $formAlat->templateForm,
+            'daftarTugas' => $formAlat->templateForm->tugas,
             'punyaBanyakForm' => $punyaBanyakForm,
-            'isXray'          => $punyaBanyakForm,
+            'isXray' => $punyaBanyakForm,
         ]);
     }
 
@@ -207,25 +206,25 @@ class PetugasController extends Controller
                 ? redirect()->route('petugas.cek', $formAlat->alat->kodeTerenkripsi())
                 : redirect()->route('petugas.beranda');
 
-            return $ruteKembali->with('warning', 'Form ' . $formAlat->templateForm->nama . ' sudah dikerjakan atau tidak dalam status tertunda.');
+            return $ruteKembali->with('warning', 'Form '.$formAlat->templateForm->nama.' sudah dikerjakan atau tidak dalam status tertunda.');
         }
 
         // 1. Validasi jumlah & isi jawaban
         $rules = [
-            'jawaban' => ['required', 'array', 'size:' . count($validTugasIds)],
+            'jawaban' => ['required', 'array', 'size:'.count($validTugasIds)],
             'catatan' => ['nullable', 'string', 'max:1000'],
         ];
 
         foreach ($daftarTugas as $tugas) {
-            $rules['jawaban.' . $tugas->id] = ['required', 'in:bagus,kurang_bagus'];
+            $rules['jawaban.'.$tugas->id] = ['required', 'in:bagus,kurang_bagus'];
         }
 
         $validated = $request->validate($rules, [
-            'jawaban.required'   => 'Jawaban checklist wajib diisi.',
-            'jawaban.size'       => 'Semua poin pengecekan wajib diisi lengkap.',
+            'jawaban.required' => 'Jawaban checklist wajib diisi.',
+            'jawaban.size' => 'Semua poin pengecekan wajib diisi lengkap.',
             'jawaban.*.required' => 'Semua poin pengecekan wajib diisi.',
-            'jawaban.*.in'       => 'Pilihan status pengecekan tidak valid.',
-            'catatan.max'        => 'Catatan maksimal 1000 karakter.',
+            'jawaban.*.in' => 'Pilihan status pengecekan tidak valid.',
+            'catatan.max' => 'Catatan maksimal 1000 karakter.',
         ]);
 
         // 2. Pastikan tidak ada ID tugas asing yang disisipkan lewat Inspect Element
@@ -260,9 +259,9 @@ class PetugasController extends Controller
         $riwayat = DB::transaction(function () use ($formAlat, $riwayatAktif, $statusHasil, $catatanUser, $adaYangKurang, $waktuCek, $punyaBanyakForm) {
             $riwayatAktif->update([
                 'id_pengguna' => Auth::id(),
-                'catatan'     => $catatanUser !== '' ? $catatanUser : null,
-                'status'      => $statusHasil,
-                'dicek_pada'  => $waktuCek,
+                'catatan' => $catatanUser !== '' ? $catatanUser : null,
+                'status' => $statusHasil,
+                'dicek_pada' => $waktuCek,
             ]);
 
             if ($punyaBanyakForm) {
@@ -287,22 +286,22 @@ class PetugasController extends Controller
                 : null;
 
             $pdf = Pdf::loadView('petugas.pdf-hasil-pengecekan', [
-                'kodeLaporan'     => $riwayat->kode(),
-                'alat'            => $formAlat->alat,
-                'template'        => $formAlat->templateForm,
-                'daftarTugas'     => $daftarTugas,
-                'jawabanUser'     => $validated['jawaban'],
-                'catatan'         => $catatanUser,
-                'statusHasil'     => $statusHasil,
-                'waktuCek'        => $waktuCek,
-                'petugas'         => Auth::user(),
+                'kodeLaporan' => $riwayat->kode(),
+                'alat' => $formAlat->alat,
+                'template' => $formAlat->templateForm,
+                'daftarTugas' => $daftarTugas,
+                'jawabanUser' => $validated['jawaban'],
+                'catatan' => $catatanUser,
+                'statusHasil' => $statusHasil,
+                'waktuCek' => $waktuCek,
+                'petugas' => Auth::user(),
                 'pathGambarLokal' => $pathGambarLokal,
             ])->setPaper('a4', 'portrait');
 
             $kontenPdf = $pdf->output();
-            $namaFilePdf = $waktuCek->format('Y-m-d_H-i') . '_' . $formAlat->id_alat . '_' . $riwayat->kode() . '.pdf';
+            $namaFilePdf = $waktuCek->format('Y-m-d_H-i').'_'.$formAlat->id_alat.'_'.$riwayat->kode().'.pdf';
 
-            Storage::disk('public')->put('laporan-pdf/' . $namaFilePdf, $kontenPdf);
+            Storage::disk('local')->put(RiwayatPengecekan::FOLDER_PDF.'/'.$namaFilePdf, $kontenPdf);
 
             // Upload PDF ke Google Drive & simpan url_drive jika berhasil
             try {
@@ -319,14 +318,14 @@ class PetugasController extends Controller
                 }
             } catch (\Throwable $e) {
                 $gagalUploadDrive = true;
-                Log::error('Gagal upload PDF ke Google Drive: ' . $e->getMessage(), [
+                Log::error('Gagal upload PDF ke Google Drive: '.$e->getMessage(), [
                     'kode_laporan' => $riwayat->kode(),
-                    'file_pdf'     => $namaFilePdf,
+                    'file_pdf' => $namaFilePdf,
                 ]);
             }
         } catch (\Throwable $e) {
             $gagalBuatPdf = true;
-            Log::error('Gagal membuat/menyimpan file PDF laporan: ' . $e->getMessage(), [
+            Log::error('Gagal membuat/menyimpan file PDF laporan: '.$e->getMessage(), [
                 'kode_laporan' => $riwayat->kode(),
                 'id_form_alat' => $formAlat->id,
             ]);
@@ -344,20 +343,20 @@ class PetugasController extends Controller
         if ($gagalBuatPdf) {
             return $ruteTujuan->with(
                 'warning',
-                'Checklist ' . $labelTarget . ' tersimpan di sistem, tetapi file PDF gagal dibuat. Hubungi admin.'
+                'Checklist '.$labelTarget.' tersimpan di sistem, tetapi file PDF gagal dibuat. Hubungi admin.'
             );
         }
 
         if ($gagalUploadDrive) {
             return $ruteTujuan->with(
                 'warning',
-                'Checklist ' . $labelTarget . ' tersimpan & PDF lokal dibuat, tetapi gagal diunggah ke Google Drive.'
+                'Checklist '.$labelTarget.' tersimpan & PDF lokal dibuat, tetapi gagal diunggah ke Google Drive.'
             );
         }
 
         return $ruteTujuan->with(
             'success',
-            'Checklist ' . $labelTarget . ' tersimpan & PDF terunggah ke Drive!'
+            'Checklist '.$labelTarget.' tersimpan & PDF terunggah ke Drive!'
         );
     }
 
@@ -365,9 +364,9 @@ class PetugasController extends Controller
     {
         $alat = Alat::with(['formAlat.riwayatPengecekan' => function ($query) {
             $query->whereDate('dibuat_pada', today())
-                  ->where('status', '!=', 'tertunda')
-                  ->latest('dicek_pada')
-                  ->latest('id');
+                ->where('status', '!=', 'tertunda')
+                ->latest('dicek_pada')
+                ->latest('id');
         }])->find($idAlat);
 
         if (! $alat) {
@@ -388,6 +387,7 @@ class PetugasController extends Controller
 
             if (! $riwayatTerakhir) {
                 $semuaFormTerpenuhi = false;
+
                 continue;
             }
 
@@ -418,7 +418,7 @@ class PetugasController extends Controller
         $alat = Alat::find($kodeBersih);
         if (! $alat) {
             return redirect()->route('petugas.scan')
-                ->with('error', 'Alat dengan kode "' . $kodeBersih . '" tidak terdaftar.');
+                ->with('error', 'Alat dengan kode "'.$kodeBersih.'" tidak terdaftar.');
         }
 
         return redirect()->route('petugas.cek', $alat->kodeTerenkripsi());

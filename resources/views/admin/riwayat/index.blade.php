@@ -35,7 +35,9 @@
                                     <p class="mt-0.5 text-xs text-muted">{{ $alat->model }}</p>
                                 @endif
                             </td>
-                            <td class="pr-4 text-sm text-ink">{{ $riwayat->catatan ?? '-' }}</td>
+                            <td class="py-3 pr-4 text-sm text-ink">
+                                <p class="line-clamp-2 wrap-break-word">{{ $riwayat->catatan ?? '-' }}</p>
+                            </td>
                             <td class="text-sm text-ink">{{ $riwayat->id_pengguna ?? '-' }}</td>
                             <td class="px-6 text-right">
                                 <button type="button" class="inline-flex h-8 items-center justify-center rounded-lg border border-line bg-white px-4 text-sm text-ink transition-colors hover:border-primary/40 hover:bg-hover" data-modal-open="modal-riwayat-{{ $riwayat->id }}">Detail</button>
@@ -62,6 +64,7 @@
                 $judul = $templateForm?->nama;
                 $urlGambar = $templateForm?->urlGambar();
                 $urlDrive = $riwayat->urlDriveAman();
+                $adaPdf = $riwayat->pathPdf($daftarPdf) !== null;
             @endphp
             <x-modal id="modal-riwayat-{{ $riwayat->id }}" title="Detail Riwayat Pengecekan" :description="$riwayat->kode()" width="w-190">
                 <h3 class="border-b border-line-soft pb-2.5 text-sm font-bold text-primary-dark">Informasi Pengecekan</h3>
@@ -89,6 +92,16 @@
                     <div class="flex min-h-10 items-center gap-3 py-2 sm:h-10 sm:gap-0 sm:py-0">
                         <dt class="w-2/5 shrink-0 text-xs text-muted sm:w-51">Di Cek Oleh</dt>
                         <dd class="text-sm font-bold text-ink">{{ $riwayat->id_pengguna ?? '-' }}</dd>
+                    </div>
+                    <div class="flex min-h-10 items-center gap-3 py-2 sm:gap-0">
+                        <dt class="w-2/5 shrink-0 text-xs text-muted sm:w-51">Laporan PDF</dt>
+                        <dd class="text-sm font-bold text-ink">
+                            @if ($adaPdf)
+                                <x-button variant="secondary" :href="route('admin.riwayat.pdf', $riwayat)">Unduh PDF</x-button>
+                            @else
+                                -
+                            @endif
+                        </dd>
                     </div>
                     <div class="flex min-h-10 items-center gap-3 py-2 sm:gap-0">
                         <dt class="w-2/5 shrink-0 text-xs text-muted sm:w-51">Google Drive</dt>

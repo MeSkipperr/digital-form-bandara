@@ -10,6 +10,8 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Storage;
 
 #[Table(name: 'riwayat_pengecekan')]
 #[Fillable(['id_form_alat', 'id_pengguna', 'catatan', 'url_drive', 'status', 'dicek_pada'])]
@@ -24,6 +26,11 @@ class RiwayatPengecekan extends Model
     public const CREATED_AT = 'dibuat_pada';
 
     public const UPDATED_AT = null;
+
+    /**
+     * Folder of the PDF reports on the private `local` disk; they are only served through an authorized route.
+     */
+    public const FOLDER_PDF = 'laporan-pdf';
 
     /**
      * Label and badge color for each value of the `status` enum.
@@ -43,6 +50,21 @@ class RiwayatPengecekan extends Model
     public function kode(): string
     {
         return sprintf('CHK-%s-%03d', $this->dicek_pada?->format('Ymd') ?? '00000000', $this->id);
+    }
+
+    /**
+     * Stored PDF report of this inspection, found by the kode at the end of its file name, or null when there is none.
+     *
+     * @param  list<string>|null  $daftarPdf  Files of FOLDER_PDF, passed in to list the folder once for many riwayat.
+     */
+    public function pathPdf(?array $daftarPdf = null): ?string
+    {
+        $akhiran = '_'.$this->kode().'.pdf';
+
+        return Arr::first(
+            $daftarPdf ?? Storage::disk('local')->files(self::FOLDER_PDF),
+            fn (string $path): bool => str_ends_with($path, $akhiran),
+        );
     }
 
     /**

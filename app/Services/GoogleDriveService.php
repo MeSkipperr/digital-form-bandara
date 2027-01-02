@@ -10,16 +10,16 @@ class GoogleDriveService
 {
     public function uploadPdf(string $namaFile, string $kontenPdf): string
     {
-        $client = new Client();
-        $client->setClientId(env('GOOGLE_DRIVE_CLIENT_ID'));
-        $client->setClientSecret(env('GOOGLE_DRIVE_CLIENT_SECRET'));
-        $client->refreshToken(env('GOOGLE_DRIVE_REFRESH_TOKEN'));
+        $client = new Client;
+        $client->setClientId(config('services.google_drive.client_id'));
+        $client->setClientSecret(config('services.google_drive.client_secret'));
+        $client->refreshToken(config('services.google_drive.refresh_token'));
 
         $driveService = new Drive($client);
 
         $fileMetadata = new DriveFile([
             'name' => $namaFile,
-            'parents' => [env('GOOGLE_DRIVE_FOLDER_ID')],
+            'parents' => [config('services.google_drive.folder_id')],
         ]);
 
         $uploadedFile = $driveService->files->create($fileMetadata, [
@@ -29,6 +29,6 @@ class GoogleDriveService
             'fields' => 'id, webViewLink',
         ]);
 
-        return $uploadedFile->webViewLink ?? ('https://drive.google.com/file/d/' . $uploadedFile->id . '/view');
+        return $uploadedFile->webViewLink ?? ('https://drive.google.com/file/d/'.$uploadedFile->id.'/view');
     }
 }

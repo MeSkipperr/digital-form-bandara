@@ -139,12 +139,12 @@
             <div class="text-center mb-5">
                 <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 text-[#5EEAD4] text-[11px] font-semibold tracking-wide mb-2">
                     <span class="w-1.5 h-1.5 rounded-full bg-[#5EEAD4] animate-pulse"></span>
-                    Kamera Aktif
+                    <span id="labelKamera">Kamera Aktif</span>
                 </span>
                 <h2 class="text-white text-base md:text-lg font-extrabold tracking-wide">
                     Pindai Kode QR Fasilitas
                 </h2>
-                <p class="text-xs text-blue-200/85 mt-1 max-w-xs mx-auto">
+                <p id="petunjukScan" class="text-xs text-blue-200/85 mt-1 max-w-xs mx-auto">
                     Posisikan kode QR yang tertempel pada alat tepat di dalam kotak bidik kamera
                 </p>
             </div>
@@ -166,8 +166,14 @@
                 
                 <!-- Pesan Status Kamera -->
                 <div id="statusKamera" class="absolute inset-0 bg-[#0D2542]/85 flex flex-col items-center justify-center text-xs text-blue-100 text-center px-5 transition-opacity duration-300">
-                    <i class="fa-solid fa-camera mb-2 text-xl text-[#5EEAD4] animate-pulse"></i>
-                    <span>Menyalakan kamera...</span>
+                    <i id="ikonStatus" class="fa-solid fa-camera mb-2 text-xl text-[#5EEAD4] animate-pulse"></i>
+                    <span id="teksStatus">Menyalakan kamera...</span>
+                    <button type="button" id="tombolFotoQr"
+                        class="hidden mt-4 px-5 py-2.5 rounded-full bg-[#19A7A0] hover:bg-[#148C86] text-white text-xs font-bold transition active:scale-95 disabled:opacity-60">
+                        <i class="fa-solid fa-camera mr-1.5"></i> Ambil Foto QR
+                    </button>
+                    <!-- capture membuka aplikasi kamera HP, yang tetap bisa dipakai tanpa HTTPS -->
+                    <input type="file" id="inputFotoQr" accept="image/*" capture="environment" class="hidden">
                 </div>
             </div>
 
@@ -178,6 +184,9 @@
         const html5QrCode = new Html5Qrcode("reader");
         const statusKamera = document.getElementById('statusKamera');
         const garisLaser = document.getElementById('garisLaser');
+        const teksStatus = document.getElementById('teksStatus');
+        const tombolFotoQr = document.getElementById('tombolFotoQr');
+        const inputFotoQr = document.getElementById('inputFotoQr');
         let sedangMemproses = false;
 
         function ekstrakIdAlat(rawText) {
@@ -208,6 +217,12 @@
                 statusKamera.innerHTML = '<i class="fa-solid fa-spinner fa-spin mb-2 text-2xl text-[#5EEAD4]"></i><span class="font-semibold">Memverifikasi ' + idAlat + '...</span>';
             }
 
+            // stop() melempar error jika kamera langsung tidak berjalan (mode foto)
+            if (!html5QrCode.isScanning) {
+                kirimKodeKeServer(idAlat);
+                return;
+            }
+
             html5QrCode.stop().then(() => {
                 kirimKodeKeServer(idAlat);
             }).catch(() => {
@@ -215,7 +230,70 @@
             });
         }
 
+        // Dipakai saat kamera langsung tidak tersedia, misalnya halaman dibuka lewat HTTP
+        function aktifkanModeFoto(pesan) {
+            garisLaser.style.display = 'none';
+            document.getElementById('labelKamera').textContent = 'Mode Foto';
+            document.getElementById('petunjukScan').textContent = 'Ambil foto kode QR yang tertempel pada alat, pastikan seluruh kode terlihat jelas';
+            document.getElementById('ikonStatus').classList.remove('animate-pulse');
+            teksStatus.textContent = pesan;
+            tombolFotoQr.classList.remove('hidden');
+        }
+
+        async function perkecilFoto(foto, sisiMaks) {
+            const gambar = await createImageBitmap(foto);
+            const skala = Math.min(1, sisiMaks / Math.max(gambar.width, gambar.height));
+            const kanvas = document.createElement('canvas');
+            kanvas.width = Math.round(gambar.width * skala);
+            kanvas.height = Math.round(gambar.height * skala);
+            kanvas.getContext('2d').drawImage(gambar, 0, 0, kanvas.width, kanvas.height);
+            gambar.close();
+
+            const blob = await new Promise((resolve) => kanvas.toBlob(resolve, 'image/jpeg', 0.92));
+
+            return new File([blob], 'qr.jpg', { type: blob.type });
+        }
+
+        // QR sering tidak terbaca pada foto resolusi besar, jadi dicoba dalam beberapa ukuran
+        async function bacaQrDariFoto(foto) {
+            for (const sisiMaks of [1000, 600, 1600]) {
+                try {
+                    return await html5QrCode.scanFile(await perkecilFoto(foto, sisiMaks), false);
+                } catch {
+                    // lanjut ke ukuran berikutnya
+                }
+            }
+
+            return html5QrCode.scanFile(foto, false);
+        }
+
+        tombolFotoQr.addEventListener('click', () => inputFotoQr.click());
+
+        inputFotoQr.addEventListener('change', async () => {
+            const foto = inputFotoQr.files[0];
+            if (!foto) return;
+
+            tombolFotoQr.disabled = true;
+            teksStatus.textContent = 'Membaca kode QR...';
+
+            try {
+                onScanSuccess(await bacaQrDariFoto(foto));
+            } catch {
+                teksStatus.textContent = 'Kode QR tidak terbaca. Foto ulang lebih dekat dan pastikan tidak buram.';
+            } finally {
+                tombolFotoQr.disabled = false;
+                // Kosongkan agar foto yang sama bisa dipilih lagi
+                inputFotoQr.value = '';
+            }
+        });
+
         window.addEventListener('DOMContentLoaded', () => {
+            // Browser hanya mengizinkan kamera langsung di HTTPS atau localhost
+            if (!window.isSecureContext) {
+                aktifkanModeFoto('Kamera langsung tidak tersedia di HTTP. Gunakan foto kode QR.');
+                return;
+            }
+
             html5QrCode.start(
                 { facingMode: "environment" },
                 {
@@ -230,8 +308,7 @@
                     statusKamera.style.display = 'none';
                 }, 300);
             }).catch(() => {
-                if (garisLaser) garisLaser.style.display = 'none';
-                statusKamera.innerHTML = '<i class="fa-solid fa-video-slash mb-2 text-xl text-rose-300"></i><span>Kamera tidak aktif. Pastikan izin kamera pada browser sudah diizinkan dan diakses via HTTPS.</span>';
+                aktifkanModeFoto('Kamera tidak aktif. Izinkan kamera pada browser, atau gunakan foto kode QR.');
             });
         });
 

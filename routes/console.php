@@ -13,7 +13,7 @@ $generateRiwayatPengecekan = Schedule::command('riwayat-pengecekan:generate')
     ->withoutOverlapping()
     ->onOneServer();
 
-if (app()->isLocal()) {
+if (GenerateRiwayatPengecekanHarian::simulasiHari()) {
     $generateRiwayatPengecekan->everyTenSeconds();
 } else {
     $generateRiwayatPengecekan->dailyAt('00:00')->timezone(GenerateRiwayatPengecekanHarian::ZONA_WAKTU);
